@@ -1,28 +1,44 @@
 # DevGrid
 
-Widget web ligero que replica el calendario de contribuciones de GitHub con soporte para tema oscuro/claro, consulta por usuario y año, cálculo de racha máxima y código `<iframe>` listo para embeber.
+Widget web ligero y 100% estático (sin dependencias JS externas ni paso de compilación) que replica el calendario de contribuciones de GitHub con soporte para tema oscuro/claro, años dinámicos por usuario, racha actual y máxima, caché local y modo `<iframe>` limpio para embeber.
 
 ## Características
 
-- **Estética fiel a GitHub**: Modo oscuro (`#0d1117`) y modo claro alternables al instante.
-- **Historial anual y respaldo automático**: Consulta el calendario completo de 365 días mediante `github-contributions-api.jogruber.de` y usa la API pública oficial de GitHub (`api.github.com/users/{user}/events/public`) como respaldo automático.
-- **Parámetros por URL**: Personaliza el usuario y el tema directamente en la dirección:
-  - `?user=DixonGuerrero`
-  - `?user=octocat&theme=light`
-- **Embed rápido**: Botón integrado para copiar el fragmento `<iframe>` listo para portafolios o sitios web.
-- **Responsive y táctil**: Desplazamiento horizontal suave y tooltips interactivos en escritorio y móvil.
+- **Sin dependencias en runtime**: HTML, CSS nativo con variables de tema y Vanilla JS, listo para carga instantánea en GitHub Pages.
+- **Estética fiel a GitHub**: Modo oscuro (`#0d1117`) y modo claro (`#ffffff`) alternables al instante, con persistencia en `localStorage` y detección de `prefers-color-scheme`.
+- **Historial anual dinámico y respaldo automático**:
+  - Consulta el calendario completo mediante `github-contributions-api.jogruber.de` y usa la API pública oficial de GitHub (`api.github.com/users/{user}/events/public`) como respaldo automático.
+  - Genera el selector de años dinámicamente según la fecha de creación de la cuenta de GitHub.
+  - Incluye caché de 15 minutos en `sessionStorage` (con respaldo en memoria para iframes restringidos) y cancelación de peticiones concurrentes con `AbortController`.
+- **Racha actual y racha máxima**: Muestra ambas estadísticas en el pie del widget con soporte responsivo en móvil y escritorio.
+- **Accesible y táctil**: Delegación de eventos en la cuadrícula, navegación por teclado con flechas (`role="gridcell"` + roving `tabindex`) y tooltips interactivos adaptables en escritorio y móvil.
+- **Modo Embed real (`?embed=1`)**: Botón integrado para copiar el fragmento `<iframe>` limpio (oculta buscador, recarga y botón embed manteniendo perfil, selector de año y cambio de tema).
+
+## Parámetros por URL
+
+Los cambios de usuario, año y tema se sincronizan automáticamente en la URL:
+
+- `?user=DixonGuerrero` — Usuario de GitHub a consultar.
+- `?year=2025` — Período específico (`last` por defecto para los últimos 365 días, o cualquier año `YYYY`).
+- `?theme=light` | `?theme=dark` — Fuerza el tema claro u oscuro.
+- `?embed=1` — Activa el modo compacto para `<iframe>` sin márgenes externos ni controles de edición.
+
+Ejemplo completo:
+```text
+?user=DixonGuerrero&year=2025&theme=dark&embed=1
+```
 
 ## Estructura del proyecto
 
 ```text
 DevGrid/
-├── index.html       # Estructura principal del widget
+├── index.html       # Estructura semántica del widget (sin Tailwind CDN)
 ├── css/
-│   └── styles.css   # Variables de tema (Dark/Light), cuadrícula y animaciones
+│   └── styles.css   # Variables de tema (Dark/Light), modo embed, cuadrícula y animaciones
 ├── js/
-│   ├── api.js       # Consultas a APIs de contribuciones y perfil de GitHub
-│   ├── calendar.js  # Renderizado de celdas, meses, rachas y tooltips
-│   └── app.js       # Estado, eventos de interfaz, tema y snippet embed
+│   ├── api.js       # Caché sessionStorage/memoria, AbortController, avatar SVG y APIs
+│   ├── calendar.js  # Cuadrícula, delegación de eventos, teclado, rachas y tooltip
+│   └── app.js       # Estado, años dinámicos, sincronización URL/tema y snippet embed
 ├── .gitignore
 └── README.md
 ```
