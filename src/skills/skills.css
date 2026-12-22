@@ -121,6 +121,10 @@ body.is-embed .container {
 }
 
 /* Hero */
+.hero {
+  animation: fadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 .hero h1 {
   font: 400 clamp(38px, 6vw, 64px) / 1.02 var(--pixel);
   margin: 4px 0 10px;
@@ -144,6 +148,7 @@ body.is-embed .container {
   padding: 22px 0 24px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
+  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 70ms backwards;
 }
 
 .overall-head {
@@ -192,14 +197,14 @@ body.is-embed .container {
   background: #141414;
   outline: 1px solid rgba(255, 255, 255, 0.04);
   outline-offset: -1px;
-  transition: transform 0.1s ease, outline-color 0.12s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), outline-color 0.16s ease, filter 0.16s ease;
 }
 
 .grid-cell.is-filled {
   background: var(--cell-color);
   outline-color: transparent;
-  animation: cellIn 0.35s ease backwards;
-  animation-delay: calc(var(--col, 0) * 14ms);
+  animation: cellIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--delay, 0ms);
 }
 
 .grid-cell.is-edge {
@@ -209,18 +214,29 @@ body.is-embed .container {
 .grid-cell:hover {
   outline: 1px solid rgba(255, 255, 255, 0.85);
   outline-offset: 0;
-  transform: scale(1.15);
+  transform: scale(1.18);
   z-index: 2;
 }
 
 @keyframes cellIn {
   from {
     opacity: 0;
-    transform: scale(0.8);
+    transform: scale(0.62);
   }
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -298,6 +314,7 @@ body.is-embed .container {
   padding: 13px 0;
   border-bottom: 1px solid var(--line);
   align-items: center;
+  animation: fadeSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--row-delay, 0ms) backwards;
 }
 
 .row:hover .grid-cell.is-filled {
@@ -343,6 +360,9 @@ body.is-embed .container {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero,
+  .overall,
+  .row,
   .grid-cell.is-filled {
     animation: none;
   }

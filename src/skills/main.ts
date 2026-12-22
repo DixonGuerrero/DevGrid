@@ -24,6 +24,7 @@ function renderBlockGrid(
   pct: number,
   rows: number,
   slantSpan: number,
+  baseDelayMs: number,
   colorForCell: (col: number, rowLastCol: number) => string
 ): string {
   const rowCounts = computeRowFilledCols(pct, rows, GRID_COLS, slantSpan);
@@ -36,8 +37,9 @@ function renderBlockGrid(
         const rowLastCol = filledInRow - 1;
         const cellColor = colorForCell(col, rowLastCol);
         const edgeClass = col === rowLastCol ? ' is-edge' : '';
+        const delayMs = baseDelayMs + col * 18 + row * 24;
         cells.push(
-          `<span class="grid-cell is-filled${edgeClass}" style="--cell-color:${cellColor};--col:${col}"></span>`
+          `<span class="grid-cell is-filled${edgeClass}" style="--cell-color:${cellColor};--delay:${delayMs}ms"></span>`
         );
       } else {
         cells.push('<span class="grid-cell"></span>');
@@ -49,7 +51,7 @@ function renderBlockGrid(
 }
 
 function renderOverallGrid(pct: number): string {
-  return renderBlockGrid(pct, OVERALL_GRID_ROWS, OVERALL_SLANT_SPAN, (col, rowLastCol) => {
+  return renderBlockGrid(pct, OVERALL_GRID_ROWS, OVERALL_SLANT_SPAN, 120, (col, rowLastCol) => {
     const t = rowLastCol > 0 ? col / rowLastCol : 1;
     return interpolateSpectrumColor(t);
   });
@@ -64,14 +66,15 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function renderSkillRow(skill: SkillItem): string {
+function renderSkillRow(skill: SkillItem, index: number): string {
   const pct = clampPercentage(skill.level);
   const tier = resolveSeniorityTier(pct);
   const barColor = ensureVibrantOnBlack(skill.color);
   const safeName = escapeHtml(skill.name);
+  const rowDelayMs = 180 + index * 45;
 
   return `
-    <div class="row">
+    <div class="row" style="--row-delay:${rowDelayMs}ms">
       <span class="name">
         <img class="logo" src="${escapeHtml(skill.iconUrl)}" alt="${safeName}" width="20" height="20" loading="lazy" />
         <span class="tech-title">${safeName}</span>
@@ -87,7 +90,7 @@ function renderSkillRow(skill: SkillItem): string {
         aria-valuemax="100"
       >
         <div class="spectrum-grid" style="--grid-rows:${SKILL_GRID_ROWS}" aria-hidden="true">
-          ${renderBlockGrid(pct, SKILL_GRID_ROWS, SKILL_SLANT_SPAN, (col, rowLastCol) => {
+          ${renderBlockGrid(pct, SKILL_GRID_ROWS, SKILL_SLANT_SPAN, rowDelayMs + 40, (col, rowLastCol) => {
             const t = rowLastCol > 0 ? col / rowLastCol : 1;
             return buildTechGradientColor(barColor, t);
           })}
@@ -145,10 +148,31 @@ function renderSkillsPage(config: SkillsConfig): string {
         <em>${sortedSkills.length} tecnologías</em>
       </h2>
       <div class="rows">
-        ${sortedSkills.map(renderSkillRow).join('')}
+        ${sortedSkills.map((skill, index) => renderSkillRow(skill, index)).join('')}
       </div>
     </section>
   `;
+}
+
+function animateOverallScore(target: number): void {
+  const scoreEl = document.querySelector<HTMLElement>('.overall-score');
+  if (!scoreEl || target <= 0) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const durationMs = 760;
+  const startTime = performance.now();
+
+  const tick = (now: number) => {
+    const progress = Math.min(1, (now - startTime) / durationMs);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    scoreEl.textContent = `${Math.round(eased * target)}%`;
+    if (progress < 1) {
+      requestAnimationFrame(tick);
+    }
+  };
+
+  scoreEl.textContent = '0%';
+  requestAnimationFrame(tick);
 }
 
 function init(): void {
@@ -170,7 +194,9 @@ function init(): void {
 
   const app = document.getElementById('skillsApp');
   if (app) {
+    const overall = resolveOverallSummary(SKILLS_DATA);
     app.innerHTML = renderSkillsPage(SKILLS_DATA);
+    animateOverallScore(overall.level);
   }
 }
 
