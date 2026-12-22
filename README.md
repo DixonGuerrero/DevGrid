@@ -11,6 +11,7 @@ Dashboard web estático en **Vanilla TypeScript + Vite** (inspirado en la estét
     - **KPIs `3×2`** estilo `yearin.ai` (Contribuciones, Días activos, Semanas activas, Racha actual, Racha máxima y Día pico).
     - **Calendario interactivo `7×53`** con navegación por teclado (`Arrow*`, `Home`, `End`, `Escape`), tooltips flotantes, caché local de 15 min, cancelación con `AbortController` y fallback automático a la API oficial de GitHub Events (90 días).
     - **Actividad por día de la semana (`Lun–Dom`)** con mini barras inclinadas de bloques (`2×28`).
+- **Perfiles públicos con IA (sin backend)**: cualquier desarrollador puede pulsar **"Crear el mío"** para copiar un prompt calibrado, pegarlo en ChatGPT / Claude / Gemini y cargar la respuesta `.md` (pegando texto o subiendo un archivo `.md`). Su perfil queda guardado en `localStorage`, se sincroniza automáticamente con su `@usuario` de GitHub, y puede compartirse o embeberse mediante un enlace compacto (`?p=...`).
 - **Tema Dark (`#000000`) / Light (`#ffffff`)**: alternable al instante desde la cabecera con persistencia en `localStorage`, parámetro `?theme=` y detección de `prefers-color-scheme`. Los iconos y rampas de degradado se adaptan automáticamente mediante CSS `color-mix()`.
 - **Modo Embed granular (`?embed=1`)**: permite embeber la página completa o una sola sección (`?section=stack` o `?section=github`).
 
@@ -20,6 +21,7 @@ Dashboard web estático en **Vanilla TypeScript + Vite** (inspirado en la estét
 - `?year=2025` — Período específico (`last` por defecto para los últimos 365 días, o cualquier año `YYYY`).
 - `?theme=light` | `?theme=dark` — Fuerza el tema claro u oscuro.
 - `?section=stack` | `?section=github` — Muestra solo una de las dos secciones.
+- `?p=<base64url>` — Carga un perfil compartido o embebido sin sobrescribir el `localStorage` del visitante.
 - `?embed=1` — Activa el modo compacto para `<iframe>` ocultando navegación y pie.
 
 Ejemplo para embeber solo la sección de GitHub en modo oscuro:
@@ -42,6 +44,14 @@ DevGrid/
     ├── shared/
     │   ├── blockGrid.ts        # Grillas inclinadas (7x52, 3x52, 2x28) y animaciones numéricas
     │   └── reveal.ts           # IntersectionObserver one-shot (unobserve)
+    ├── profile/
+    │   ├── types.ts            # Tipos de perfiles portables (.md / ?p=)
+    │   ├── prompt.ts           # Prompt calibrado para generar el .md con IA
+    │   ├── parser.ts           # Parser tolerante de Markdown y serializador .md
+    │   ├── catalog.ts          # Catálogo (+75 tecnologías) con Devicon CDN y monograma fallback
+    │   ├── codec.ts            # Codificador/decodificador Base64URL para ?p=
+    │   ├── storage.ts          # Persistencia segura en localStorage
+    │   └── modal.ts            # Modal nativo <dialog> (copiar prompt, pegar/subir .md, compartir)
     ├── skills/
     │   ├── types.ts            # Tipos de tecnologías y niveles de seniority
     │   ├── seniority.ts        # Cálculo automático de nivel general
