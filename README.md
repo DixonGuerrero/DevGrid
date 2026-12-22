@@ -1,65 +1,65 @@
 # DevGrid
 
-Suite de widgets web ligeros en **Vanilla TypeScript + Vite** (build 100% estático listo para GitHub Pages) con dos páginas:
-1. **`index.html` — Calendario de contribuciones de GitHub**: soporte para tema oscuro/claro, años dinámicos por usuario, racha actual/máxima, caché local y modo `<iframe>` (`?embed=1`).
-2. **`skills.html` — Tech Stack & Seniority (`yearin.ai` style)**: fondo `#000000`, tipografía oficial **Geist Pixel Square** + **Geist Variable**, barra general de seniority (`Junior · Mid · Semi Senior · Senior`) en degradado vibrante de espectro visible (azul → verde → naranja → violeta) y barras individuales con iconos SVG oficiales (`devicon`) y el color propio de cada tecnología.
+Dashboard web estático en **Vanilla TypeScript + Vite** (inspirado en la estética de `yearin.ai`) que unifica en una **sola página** tu perfil técnico y tu actividad real en GitHub con modo **Dark / Light**, animaciones de scroll de una sola vez y soporte `<iframe>` granular.
 
 ## Características
 
-- **Sin dependencias en runtime**: HTML, CSS nativo con variables de tema y Vanilla JS, listo para carga instantánea en GitHub Pages.
-- **Estética fiel a GitHub**: Modo oscuro (`#0d1117`) y modo claro (`#ffffff`) alternables al instante, con persistencia en `localStorage` y detección de `prefers-color-scheme`.
-- **Historial anual dinámico y respaldo automático**:
-  - Consulta el calendario completo mediante `github-contributions-api.jogruber.de` y usa la API pública oficial de GitHub (`api.github.com/users/{user}/events/public`) como respaldo automático.
-  - Genera el selector de años dinámicamente según la fecha de creación de la cuenta de GitHub.
-  - Incluye caché de 15 minutos en `sessionStorage` (con respaldo en memoria para iframes restringidos) y cancelación de peticiones concurrentes con `AbortController`.
-- **Racha actual y racha máxima**: Muestra ambas estadísticas en el pie del widget con soporte responsivo en móvil y escritorio.
-- **Accesible y táctil**: Delegación de eventos en la cuadrícula, navegación por teclado con flechas (`role="gridcell"` + roving `tabindex`) y tooltips interactivos adaptables en escritorio y móvil.
-- **Modo Embed real (`?embed=1`)**: Botón integrado para copiar el fragmento `<iframe>` limpio (oculta buscador, recarga y botón embed manteniendo perfil, selector de año y cambio de tema).
+- **Single Page unificada (`index.html`)**:
+  - **Sección `#stack` (Tech Stack & Seniority)**: tipografía oficial **Geist Pixel Square** + **Geist Variable**, barra general de **`7×52`** bloques con degradado de espectro visible (`azul → verde → naranja → violeta`) y borde inclinado (`/`), más barras individuales **`3×52`** con iconos oficiales (`devicon`) y degradado por tecnología.
+  - **Sección `#github` (Actividad & Regularidad)**: carga los datos en segundo plano desde el arranque y los revela al hacer scroll **una sola vez**. Incluye:
+    - **Calificación por regularidad (`S / A / B / C / D`)** calculada con días activos, consistencia semanal, racha máxima y racha actual, mostrada con una barra verde GitHub de **`7×52`** (misma altura que la barra de seniority).
+    - **KPIs `3×2`** estilo `yearin.ai` (Contribuciones, Días activos, Semanas activas, Racha actual, Racha máxima y Día pico).
+    - **Calendario interactivo `7×53`** con navegación por teclado (`Arrow*`, `Home`, `End`, `Escape`), tooltips flotantes, caché local de 15 min, cancelación con `AbortController` y fallback automático a la API oficial de GitHub Events (90 días).
+    - **Actividad por día de la semana (`Lun–Dom`)** con mini barras inclinadas de bloques (`2×28`).
+- **Tema Dark (`#000000`) / Light (`#ffffff`)**: alternable al instante desde la cabecera con persistencia en `localStorage`, parámetro `?theme=` y detección de `prefers-color-scheme`. Los iconos y rampas de degradado se adaptan automáticamente mediante CSS `color-mix()`.
+- **Modo Embed granular (`?embed=1`)**: permite embeber la página completa o una sola sección (`?section=stack` o `?section=github`).
 
 ## Parámetros por URL
-
-Los cambios de usuario, año y tema se sincronizan automáticamente en la URL:
 
 - `?user=DixonGuerrero` — Usuario de GitHub a consultar.
 - `?year=2025` — Período específico (`last` por defecto para los últimos 365 días, o cualquier año `YYYY`).
 - `?theme=light` | `?theme=dark` — Fuerza el tema claro u oscuro.
-- `?embed=1` — Activa el modo compacto para `<iframe>` sin márgenes externos ni controles de edición.
+- `?section=stack` | `?section=github` — Muestra solo una de las dos secciones.
+- `?embed=1` — Activa el modo compacto para `<iframe>` ocultando navegación y pie.
 
-Ejemplo completo:
+Ejemplo para embeber solo la sección de GitHub en modo oscuro:
 ```text
-?user=DixonGuerrero&year=2025&theme=dark&embed=1
+?user=DixonGuerrero&year=last&theme=dark&section=github&embed=1
 ```
 
 ## Estructura del proyecto
 
 ```text
 DevGrid/
-├── index.html                # Widget de contribuciones de GitHub
-├── skills.html               # Página de nivel general y barras por tecnología (estilo yearin.ai)
-├── vite.config.ts            # Build multi-página con rutas relativas (base: './')
-├── tsconfig.json             # Configuración estricta de TypeScript
-├── css/
-│   └── styles.css            # Estilos y variables Dark/Light del calendario
-├── js/
-│   ├── api.js                # Caché sessionStorage/memoria, AbortController y APIs de GitHub
-│   ├── calendar.js           # Cuadrícula, delegación de eventos, teclado, rachas y tooltip
-│   └── app.js                # Estado, años dinámicos, sincronización URL/tema y snippet embed
+├── index.html                  # Página única unificada (#stack + #github)
+├── vite.config.ts              # Build estático con rutas relativas (base: './')
+├── tsconfig.json               # Configuración estricta de TypeScript
 └── src/
-    ├── home.ts               # Entrada Vite del widget de contribuciones
-    └── skills/
-        ├── fonts.css         # @font-face para Geist Pixel Square y Geist Variable
-        ├── skills.css        # Tokens yearin.ai, barra de espectro visible y modo embed
-        ├── types.ts          # Tipos de tecnologías y niveles de seniority
-        ├── level.ts          # Cálculo de nivel general y contraste de colores sobre negro
-        ├── skills.data.ts    # Configuración editable de tecnologías, % e iconos oficiales
-        └── main.ts           # Renderizado accesible (role="progressbar") de skills.html
+    ├── main.ts                 # Bootstrap, tema Dark/Light, URL params y orquestación
+    ├── styles/
+    │   ├── fonts.css           # @font-face para Geist Pixel Square y Geist Variable
+    │   └── app.css             # Tokens Dark/Light, scroll reveal one-shot y layout
+    ├── shared/
+    │   ├── blockGrid.ts        # Grillas inclinadas (7x52, 3x52, 2x28) y animaciones numéricas
+    │   └── reveal.ts           # IntersectionObserver one-shot (unobserve)
+    ├── skills/
+    │   ├── types.ts            # Tipos de tecnologías y niveles de seniority
+    │   ├── seniority.ts        # Cálculo automático de nivel general
+    │   ├── skills.data.ts      # Configuración editable de tecnologías, % e iconos oficiales
+    │   └── section.ts          # Renderizado de la sección #stack
+    └── github/
+        ├── types.ts            # Tipos de contribuciones, regularidad y estadísticas
+        ├── api.ts              # Proxy anual, fallback oficial 90d, caché y AbortController
+        ├── stats.ts            # Cálculo puro de rachas, regularidad (S-D) y desglose semanal
+        ├── calendar.ts         # Calendario 7x53, delegación de eventos, teclado y tooltip
+        └── section.ts          # Controlador de #github, KPIs, regularidad y snippet embed
 ```
 
 ## Desarrollo local y despliegue en GitHub Pages
 
 ```bash
 npm install
-npm run dev      # Servidor de desarrollo en caliente (/, /skills.html)
+npm run dev      # Servidor de desarrollo en caliente (http://localhost:5173/)
 npm run build    # Verifica tipos TypeScript y genera ./dist estático
 npm run preview  # Previsualiza el build de producción
 ```
