@@ -12,10 +12,11 @@
     <header class="top" data-hide-in-embed>
       <a class="brand px" href="#stackSection">devgrid</a>
       <span class="year px" id="currentYear">2026</span>
+      <span class="gh-source-badge px is-hidden" id="localModeBadge" hidden></span>
 
       <nav class="top-nav" aria-label="Secciones">
         <a class="nav-link" href="#stackSection">Stack</a>
-        <a class="nav-link" href="#githubSection">GitHub</a>
+        <a id="githubNavLink" class="nav-link" href="#githubSection">GitHub</a>
 
         <button
           id="profileModalBtn"
@@ -162,6 +163,7 @@
     <!-- Modal nativo para crear/actualizar perfil con IA -->
     <dialog id="profileModal" class="profile-dialog" aria-labelledby="profileModalTitle"></dialog>
 
+    <script id="devgrid-local-data" type="application/json"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

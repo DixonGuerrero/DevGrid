@@ -33,7 +33,7 @@ import {
   type CalendarDom,
 } from './calendar';
 import { REGULARITY_TIERS, computeGitHubStats } from './stats';
-import type { GitHubState, GitHubStats } from './types';
+import type { GitHubState, GitHubStats, LocalActivityData } from './types';
 
 const GITHUB_LAUNCH_YEAR = 2008;
 
@@ -42,6 +42,7 @@ export interface GitHubSectionOptions {
   initialYear: string;
   isEmbed: boolean;
   sectionParam: string | null;
+  localActivity?: LocalActivityData;
   getThemeName: () => 'light' | 'dark';
   getShareParam?: () => string | null;
   onSyncUrl: (patch: { user: string; year: string }) => void;
@@ -54,9 +55,22 @@ export interface GitHubSectionController {
   getState: () => GitHubState;
 }
 
-function buildSectionMarkup(username: string): string {
-  const safeUser = escapeHtml(username);
-  const profileUrl = `https://github.com/${encodeURIComponent(username)}`;
+function buildSectionMarkup(username: string, localActivity?: LocalActivityData): string {
+  const isLocal = Boolean(localActivity);
+  const safeUser = escapeHtml(localActivity ? localActivity.displayName : username);
+  const profileUrl = isLocal ? '#githubSection' : `https://github.com/${encodeURIComponent(username)}`;
+  const externalAttrs = isLocal ? '' : ' target="_blank" rel="noopener noreferrer"';
+  const avatarSrc = isLocal
+    ? buildInitialsAvatarDataUri(localActivity!.displayName)
+    : `https://github.com/${encodeURIComponent(username)}.png`;
+  const avatarAlt = isLocal ? 'Avatar local' : 'Avatar de GitHub';
+  const headingAccent = isLocal ? 'Git local.' : 'GitHub.';
+  const repoLabel = localActivity
+    ? `${localActivity.repoCount} ${localActivity.repoCount === 1 ? 'repo' : 'repos'}`
+    : '';
+  const sourceBadgeText = isLocal ? `Git local · ${repoLabel}` : 'Historial anual';
+  const hiddenInLocalAttrs = isLocal ? ' hidden' : '';
+  const hiddenInLocalClass = isLocal ? ' is-hidden' : '';
 
   const tiersMarkup = REGULARITY_TIERS.map(
     (t) =>
@@ -66,21 +80,21 @@ function buildSectionMarkup(username: string): string {
   return `
     <header class="gh-head" data-reveal>
       <div class="gh-hero">
-        <h2>Actividad <span class="gh-accent">GitHub.</span></h2>
+        <h2>Actividad <span class="gh-accent">${headingAccent}</span></h2>
         <div class="gh-toolbar">
           <div class="gh-profile-inline">
-            <a id="profileLinkAvatar" href="${profileUrl}" target="_blank" rel="noopener noreferrer" class="gh-avatar-link">
-              <img id="userAvatar" src="https://github.com/${encodeURIComponent(username)}.png" alt="Avatar de GitHub" class="gh-avatar" width="26" height="26" />
+            <a id="profileLinkAvatar" href="${profileUrl}"${externalAttrs} class="gh-avatar-link">
+              <img id="userAvatar" src="${avatarSrc}" alt="${avatarAlt}" class="gh-avatar" width="26" height="26" />
             </a>
-            <a id="profileLinkName" href="${profileUrl}" target="_blank" rel="noopener noreferrer" class="gh-profile-name">
+            <a id="profileLinkName" href="${profileUrl}"${externalAttrs} class="gh-profile-name">
               <span id="displayName">${safeUser}</span>
             </a>
-            <span id="userHandleSub" class="gh-profile-sub">@${safeUser}</span>
-            <span id="dataSourceBadge" class="gh-source-badge px">Historial anual</span>
+            <span id="userHandleSub" class="gh-profile-sub${hiddenInLocalClass}"${hiddenInLocalAttrs}>@${safeUser}</span>
+            <span id="dataSourceBadge" class="gh-source-badge px">${escapeHtml(sourceBadgeText)}</span>
           </div>
 
           <div class="gh-controls">
-            <form id="userForm" class="gh-search-form" data-hide-in-embed>
+            <form id="userForm" class="gh-search-form${hiddenInLocalClass}" data-hide-in-embed${hiddenInLocalAttrs}>
               <span class="gh-at-prefix px">@</span>
               <input
                 id="usernameInput"
@@ -102,11 +116,11 @@ function buildSectionMarkup(username: string): string {
               <span class="gh-select-chevron" aria-hidden="true">${PIXEL_CHEVRON_DOWN}</span>
             </div>
 
-            <button id="refreshBtn" type="button" title="Recargar datos" aria-label="Recargar datos" class="ui-btn ui-icon-btn" data-hide-in-embed>
+            <button id="refreshBtn" type="button" title="Recargar datos" aria-label="Recargar datos" class="ui-btn ui-icon-btn${hiddenInLocalClass}" data-hide-in-embed${hiddenInLocalAttrs}>
               <span id="refreshIcon" class="gh-refresh-wrap">${PIXEL_REFRESH}</span>
             </button>
 
-            <button id="copyEmbedBtn" type="button" title="Copiar código HTML para embeber" aria-label="Copiar código HTML para embeber" class="ui-btn ui-pill-btn" data-hide-in-embed>
+            <button id="copyEmbedBtn" type="button" title="Copiar código HTML para embeber" aria-label="Copiar código HTML para embeber" class="ui-btn ui-pill-btn${hiddenInLocalClass}" data-hide-in-embed${hiddenInLocalAttrs}>
               ${PIXEL_CODE}
               <span class="ui-btn-label">Embed</span>
             </button>
@@ -217,15 +231,16 @@ export function initGitHubSection(
   container: HTMLElement,
   options: GitHubSectionOptions
 ): GitHubSectionController {
+  const localActivity = options.localActivity;
   const state: GitHubState = {
-    username: options.initialUser,
+    username: localActivity ? localActivity.displayName : options.initialUser,
     year: options.initialYear,
     source: 'primary',
     contributions: [],
     total: 0,
   };
 
-  container.innerHTML = buildSectionMarkup(state.username);
+  container.innerHTML = buildSectionMarkup(state.username, localActivity);
 
   const $ = <T extends HTMLElement>(id: string): T =>
     container.querySelector(`#${id}`) as T;
@@ -673,17 +688,76 @@ export function initGitHubSection(
     }
   });
 
+  function populateLocalYearSelect(activity: LocalActivityData): void {
+    const keys = Object.keys(activity.activityByYear);
+    const years = keys
+      .filter((k) => /^\d{4}$/.test(k))
+      .sort((a, b) => b.localeCompare(a));
+
+    const fragment = document.createDocumentFragment();
+    if ('last' in activity.activityByYear || years.length === 0) {
+      const lastOpt = document.createElement('option');
+      lastOpt.value = 'last';
+      lastOpt.textContent = 'Último año';
+      fragment.appendChild(lastOpt);
+    }
+
+    for (const y of years) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y;
+      fragment.appendChild(opt);
+    }
+
+    yearSelect.innerHTML = '';
+    yearSelect.appendChild(fragment);
+
+    if (state.year in activity.activityByYear) {
+      yearSelect.value = state.year;
+    } else if ('last' in activity.activityByYear) {
+      state.year = 'last';
+      yearSelect.value = 'last';
+    } else if (years.length > 0) {
+      state.year = years[0];
+      yearSelect.value = years[0];
+    }
+  }
+
+  function renderLocalActivity(activity: LocalActivityData): void {
+    const selected =
+      activity.activityByYear[state.year] ??
+      activity.activityByYear.last ?? { contributions: [], total: 0 };
+
+    state.source = 'primary';
+    state.contributions = selected.contributions;
+    state.total = selected.total;
+
+    renderCalendar(calendarDom, state, selected.contributions, selected.total);
+    renderStats(
+      computeGitHubStats(selected.contributions, selected.total, {
+        year: state.year,
+        source: 'primary',
+      })
+    );
+  }
+
   yearSelect.addEventListener('change', (e) => {
     state.year = (e.target as HTMLSelectElement).value;
+    if (localActivity) {
+      renderLocalActivity(localActivity);
+      return;
+    }
     options.onSyncUrl({ user: state.username, year: state.year });
     void loadGitHubActivity();
   });
 
-  refreshBtn.addEventListener('click', () => {
-    void loadGitHubActivity(true);
-  });
+  if (!localActivity) {
+    refreshBtn.addEventListener('click', () => {
+      void loadGitHubActivity(true);
+    });
 
-  copyEmbedBtn.addEventListener('click', copyEmbedSnippet);
+    copyEmbedBtn.addEventListener('click', copyEmbedSnippet);
+  }
   closeBannerBtn.addEventListener('click', () => statusBanner.classList.add('is-hidden'));
 
   calendarDom.graphScrollWrapper.addEventListener('scroll', () => hideTooltip(calendarDom), {
@@ -701,12 +775,18 @@ export function initGitHubSection(
     { passive: true }
   );
 
-  // Inicialización y carga inmediata en segundo plano
-  populateYearSelect();
-  void loadGitHubActivity();
+  // Inicialización y carga inmediata (local offline o GitHub API)
+  if (localActivity) {
+    populateLocalYearSelect(localActivity);
+    renderLocalActivity(localActivity);
+  } else {
+    populateYearSelect();
+    void loadGitHubActivity();
+  }
 
   return {
     setUser(username: string) {
+      if (localActivity) return;
       const clean = username.trim();
       if (!clean || clean === state.username) return;
       state.username = clean;

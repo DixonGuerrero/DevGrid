@@ -1,11 +1,7 @@
-import type { ContributionsResponse } from '../github/types';
+import type { ContributionsResponse, LocalActivityData } from '../github/types';
 import type { UserProfileData } from '../profile/types';
 
-export interface LocalActivityData {
-  displayName: string;
-  repoCount: number;
-  activityByYear: Record<string, ContributionsResponse>;
-}
+export type { LocalActivityData };
 
 export interface LocalDevGridPayload {
   mode: 'local-cli';

@@ -1,4 +1,5 @@
 import { initGitHubSection, type GitHubSectionController } from './github/section';
+import type { ContributionsResponse } from './github/types';
 import {
   extractUserProfileFromConfig,
   resolveProfileToSkillsConfig,
@@ -16,10 +17,21 @@ const DEFAULT_USER = 'DixonGuerrero';
 
 type SectionMode = 'all' | 'stack' | 'github';
 
+interface InjectedLocalPayload {
+  mode: 'local-cli';
+  generatedAt: string;
+  repoCount: number;
+  firstCommitDate: string | null;
+  displayName: string;
+  profile: UserProfileData;
+  activityByYear: Record<string, ContributionsResponse>;
+}
+
 const DEFAULT_PROFILE: UserProfileData = extractUserProfileFromConfig(SKILLS_DATA);
 
 let isLightMode = false;
 let isEmbed = false;
+let isLocalCli = false;
 let sectionMode: SectionMode = 'all';
 let currentUser = DEFAULT_USER;
 let currentYear = 'last';
@@ -27,6 +39,42 @@ let activeProfile: UserProfileData = DEFAULT_PROFILE;
 let profileSource: ProfileSource = 'default';
 let sharedParamRaw: string | null = null;
 let toastTimer: number | null = null;
+
+function readInjectedLocalPayload(): InjectedLocalPayload | null {
+  const el = document.getElementById('devgrid-local-data');
+  const raw = el?.textContent?.trim();
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as Partial<InjectedLocalPayload>;
+    if (
+      parsed &&
+      parsed.mode === 'local-cli' &&
+      parsed.profile &&
+      Array.isArray(parsed.profile.skills) &&
+      parsed.activityByYear &&
+      typeof parsed.activityByYear === 'object'
+    ) {
+      return {
+        mode: 'local-cli',
+        generatedAt: typeof parsed.generatedAt === 'string' ? parsed.generatedAt : '',
+        repoCount: typeof parsed.repoCount === 'number' ? parsed.repoCount : 0,
+        firstCommitDate:
+          typeof parsed.firstCommitDate === 'string' ? parsed.firstCommitDate : null,
+        displayName:
+          typeof parsed.displayName === 'string' && parsed.displayName.trim()
+            ? parsed.displayName.trim()
+            : parsed.profile.user || 'Local',
+        profile: parsed.profile,
+        activityByYear: parsed.activityByYear,
+      };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
 
 function getSavedTheme(): string | null {
   try {
@@ -44,18 +92,21 @@ function saveTheme(themeName: 'light' | 'dark'): void {
   }
 }
 
-function resolveInitialTheme(urlTheme: string | null): boolean {
+function resolveInitialTheme(urlTheme: string | null, useStorage = true): boolean {
   if (urlTheme === 'light') return true;
   if (urlTheme === 'dark') return false;
 
-  const saved = getSavedTheme();
-  if (saved === 'light') return true;
-  if (saved === 'dark') return false;
+  if (useStorage) {
+    const saved = getSavedTheme();
+    if (saved === 'light') return true;
+    if (saved === 'dark') return false;
+  }
 
   return window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
 }
 
 function syncUrlParams(): void {
+  if (isLocalCli) return;
   if (!window.history || typeof window.history.replaceState !== 'function') return;
 
   try {
@@ -188,34 +239,90 @@ function updateProfileUiChrome(): void {
   }
 }
 
-function init(): void {
-  const params = new URLSearchParams(window.location.search);
+function applyLocalModeChrome(payload: InjectedLocalPayload): void {
+  const repoLabel =
+    payload.repoCount === 1 ? '1 repo' : `${payload.repoCount} repos`;
+  const badgeText = `local · ${repoLabel}`;
 
-  // 1. Resolver fuente de perfil: ?p= compartido -> localStorage -> demo por defecto
-  const rawShared = params.get('p');
-  const decodedShared = decodeProfileParam(rawShared);
-  const savedLocal = loadSavedProfile();
+  document.title = `DevGrid · Local (${payload.displayName})`;
 
-  if (decodedShared) {
-    activeProfile = decodedShared;
-    profileSource = 'shared';
-    sharedParamRaw = rawShared;
-  } else if (savedLocal) {
-    activeProfile = savedLocal;
-    profileSource = 'local';
-  } else {
-    activeProfile = DEFAULT_PROFILE;
-    profileSource = 'default';
+  const localBadge = document.getElementById('localModeBadge');
+  if (localBadge) {
+    localBadge.textContent = badgeText;
+    localBadge.hidden = false;
+    localBadge.classList.remove('is-hidden');
   }
 
-  // 2. Resolver usuario de GitHub (?user explícito tiene prioridad, luego el del perfil activo)
-  const urlUser = params.get('user');
-  if (urlUser && urlUser.trim()) {
-    currentUser = urlUser.trim();
-  } else if (activeProfile.user) {
-    currentUser = activeProfile.user;
+  const githubNavLink = document.getElementById('githubNavLink');
+  if (githubNavLink) {
+    githubNavLink.textContent = 'Git local';
+  }
+
+  for (const id of ['profileModalBtn', 'footerProfileBtn', 'sharedProfileBanner']) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add('is-hidden');
+      el.hidden = true;
+    }
+  }
+
+  const footerHandle = document.getElementById('footerHandle') as HTMLAnchorElement | null;
+  if (footerHandle) {
+    footerHandle.textContent = badgeText;
+    footerHandle.href = '#stackSection';
+    footerHandle.removeAttribute('target');
+    footerHandle.removeAttribute('rel');
+  }
+
+  const footTagline = document.querySelector<HTMLElement>('.foot-tagline');
+  if (footTagline) {
+    footTagline.textContent =
+      '100% local · servido en localhost · tus datos nunca salieron de tu computador';
+  }
+
+  const footStack = document.querySelector<HTMLElement>('.foot-stack');
+  if (footStack) {
+    footStack.textContent = 'Geist Pixel · Devicon · Git local';
+  }
+}
+
+function init(): void {
+  const params = new URLSearchParams(window.location.search);
+  const localPayload = readInjectedLocalPayload();
+  isLocalCli = localPayload !== null;
+
+  if (localPayload) {
+    activeProfile = localPayload.profile;
+    profileSource = 'local';
+    sharedParamRaw = null;
+    currentUser = localPayload.displayName;
   } else {
-    currentUser = DEFAULT_USER;
+    // 1. Resolver fuente de perfil: ?p= compartido -> localStorage -> demo por defecto
+    const rawShared = params.get('p');
+    const decodedShared = decodeProfileParam(rawShared);
+    const savedLocal = loadSavedProfile();
+
+    if (decodedShared) {
+      activeProfile = decodedShared;
+      profileSource = 'shared';
+      sharedParamRaw = rawShared;
+    } else if (savedLocal) {
+      activeProfile = savedLocal;
+      profileSource = 'local';
+    } else {
+      activeProfile = DEFAULT_PROFILE;
+      profileSource = 'default';
+    }
+
+    // 2. Resolver usuario de GitHub (?user explícito tiene prioridad, luego el del perfil activo)
+    const urlUser = params.get('user');
+    if (urlUser && urlUser.trim()) {
+      currentUser = urlUser.trim();
+    } else if (activeProfile.user) {
+      currentUser = activeProfile.user;
+    } else {
+      currentUser = DEFAULT_USER;
+    }
   }
 
   const urlYear = params.get('year');
@@ -223,10 +330,10 @@ function init(): void {
     currentYear = urlYear;
   }
 
-  sectionMode = resolveSectionMode(params.get('section'));
+  sectionMode = isLocalCli ? 'all' : resolveSectionMode(params.get('section'));
 
   const urlEmbed = params.get('embed');
-  if (urlEmbed === '1' || urlEmbed === 'true') {
+  if (!isLocalCli && (urlEmbed === '1' || urlEmbed === 'true')) {
     isEmbed = true;
     document.body.classList.add('is-embed');
   }
@@ -241,12 +348,12 @@ function init(): void {
     footerYearEl.textContent = yearStr;
   }
 
-  // Tema inicial (URL -> localStorage -> prefers-color-scheme)
-  const initialLight = resolveInitialTheme(params.get('theme'));
+  // Tema inicial (en local CLI ignora localStorage y no persiste ni muta la URL)
+  const initialLight = resolveInitialTheme(params.get('theme'), !isLocalCli);
   applyTheme(initialLight, { persist: false, syncUrl: false });
 
   document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
-    applyTheme(!isLightMode);
+    applyTheme(!isLightMode, { persist: !isLocalCli, syncUrl: !isLocalCli });
   });
 
   const reveal: RevealController = createScrollReveal({ immediate: isEmbed });
@@ -257,9 +364,12 @@ function init(): void {
   const renderActiveStack = () => {
     if (!stackSection || sectionMode === 'github') return;
     const config =
-      profileSource === 'default'
+      !isLocalCli && profileSource === 'default'
         ? SKILLS_DATA
-        : resolveProfileToSkillsConfig(activeProfile);
+        : resolveProfileToSkillsConfig(
+            activeProfile,
+            isLocalCli ? { iconBaseUrl: './icons' } : undefined
+          );
     mountStackSection(stackSection, reveal, config);
   };
 
@@ -280,9 +390,20 @@ function init(): void {
         initialYear: currentYear,
         isEmbed,
         sectionParam: sectionMode === 'all' ? null : sectionMode,
+        ...(localPayload
+          ? {
+              localActivity: {
+                displayName: localPayload.displayName,
+                repoCount: localPayload.repoCount,
+                activityByYear: localPayload.activityByYear,
+              },
+            }
+          : {}),
         getThemeName: () => (isLightMode ? 'light' : 'dark'),
         getShareParam: () =>
-          profileSource === 'default' ? null : encodeProfileParam(activeProfile),
+          isLocalCli || profileSource === 'default'
+            ? null
+            : encodeProfileParam(activeProfile),
         onSyncUrl: ({ user, year }) => {
           currentUser = user;
           currentYear = year;
@@ -292,6 +413,11 @@ function init(): void {
         reveal,
       });
     }
+  }
+
+  if (localPayload) {
+    applyLocalModeChrome(localPayload);
+    return;
   }
 
   updateProfileUiChrome();

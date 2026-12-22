@@ -164,7 +164,14 @@ export function buildMonogramDataUri(name: string, color: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-export function resolveSkillItem(raw: RawProfileSkill): SkillItem {
+export interface ResolveProfileOptions {
+  iconBaseUrl?: string;
+}
+
+export function resolveSkillItem(
+  raw: RawProfileSkill,
+  options: ResolveProfileOptions = {}
+): SkillItem {
   const level = clampPercentage(raw.level);
   const lookup = LOOKUP_MAP.get(normalizeLookup(raw.name));
 
@@ -177,9 +184,10 @@ export function resolveSkillItem(raw: RawProfileSkill): SkillItem {
       };
     }
 
+    const iconBase = (options.iconBaseUrl ?? DEVICON_CDN_BASE).replace(/\/+$/, '');
     const fallbackIconUrl = buildMonogramDataUri(lookup.name, lookup.color);
     const iconUrl = lookup.deviconPath
-      ? `${DEVICON_CDN_BASE}/${lookup.deviconPath}`
+      ? `${iconBase}/${lookup.deviconPath}`
       : fallbackIconUrl;
 
     return {
@@ -209,7 +217,10 @@ export function resolveSkillItem(raw: RawProfileSkill): SkillItem {
   };
 }
 
-export function resolveProfileToSkillsConfig(profile: UserProfileData): SkillsConfig {
+export function resolveProfileToSkillsConfig(
+  profile: UserProfileData,
+  options: ResolveProfileOptions = {}
+): SkillsConfig {
   const handle = profile.user ? `@${profile.user}` : 'Mi perfil';
   return {
     handle,
@@ -217,7 +228,7 @@ export function resolveProfileToSkillsConfig(profile: UserProfileData): SkillsCo
     titleAccent: 'Stack.',
     subtitle: profile.subtitle,
     ...(profile.overallTier ? { manualOverall: { tier: profile.overallTier } } : {}),
-    skills: profile.skills.map(resolveSkillItem),
+    skills: profile.skills.map((skill) => resolveSkillItem(skill, options)),
   };
 }
 

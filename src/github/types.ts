@@ -9,6 +9,12 @@ export interface ContributionsResponse {
   total: number;
 }
 
+export interface LocalActivityData {
+  displayName: string;
+  repoCount: number;
+  activityByYear: Record<string, ContributionsResponse>;
+}
+
 export interface UserProfile {
   login: string;
   name: string | null;

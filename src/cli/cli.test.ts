@@ -62,7 +62,7 @@ describe('Fase 1: infraestructura y build del CLI', () => {
     }
   });
 
-  it('ejecuta el binario directamente y responde a --version, -v y sin flags', () => {
+  it('ejecuta el binario directamente y responde a --version, -v, --help y -h', () => {
     const expectedVersion = `devgrid v${pkg.version}`;
 
     const outLong = execFileSync(cliPath, ['--version'], { encoding: 'utf8' }).trim();
@@ -71,13 +71,13 @@ describe('Fase 1: infraestructura y build del CLI', () => {
     const outShort = execFileSync(cliPath, ['-v'], { encoding: 'utf8' }).trim();
     assert.equal(outShort, expectedVersion);
 
-    const outDefault = execFileSync(cliPath, [], { encoding: 'utf8' }).trim();
-    assert.ok(outDefault.includes(expectedVersion), `salida inesperada: ${outDefault}`);
-
     const outHelp = execFileSync(cliPath, ['--help'], { encoding: 'utf8' });
+    assert.ok(outHelp.includes(expectedVersion), `ayuda sin versión: ${outHelp}`);
     assert.match(outHelp, /--dir/);
     assert.match(outHelp, /--depth/);
     assert.match(outHelp, /--author/);
+    assert.match(outHelp, /--port/);
+    assert.match(outHelp, /--no-open/);
     assert.match(outHelp, /--json/);
 
     const outShortHelp = execFileSync(cliPath, ['-h'], { encoding: 'utf8' });
