@@ -1,6 +1,8 @@
 # DevGrid
 
-Widget web ligero y 100% estático (sin dependencias JS externas ni paso de compilación) que replica el calendario de contribuciones de GitHub con soporte para tema oscuro/claro, años dinámicos por usuario, racha actual y máxima, caché local y modo `<iframe>` limpio para embeber.
+Suite de widgets web ligeros en **Vanilla TypeScript + Vite** (build 100% estático listo para GitHub Pages) con dos páginas:
+1. **`index.html` — Calendario de contribuciones de GitHub**: soporte para tema oscuro/claro, años dinámicos por usuario, racha actual/máxima, caché local y modo `<iframe>` (`?embed=1`).
+2. **`skills.html` — Tech Stack & Seniority (`yearin.ai` style)**: fondo `#000000`, tipografía oficial **Geist Pixel Square** + **Geist Variable**, barra general de seniority (`Junior · Mid · Semi Senior · Senior`) en degradado vibrante de espectro visible (azul → verde → naranja → violeta) y barras individuales con iconos SVG oficiales (`devicon`) y el color propio de cada tecnología.
 
 ## Características
 
@@ -32,22 +34,36 @@ Ejemplo completo:
 
 ```text
 DevGrid/
-├── index.html       # Estructura semántica del widget (sin Tailwind CDN)
+├── index.html                # Widget de contribuciones de GitHub
+├── skills.html               # Página de nivel general y barras por tecnología (estilo yearin.ai)
+├── vite.config.ts            # Build multi-página con rutas relativas (base: './')
+├── tsconfig.json             # Configuración estricta de TypeScript
 ├── css/
-│   └── styles.css   # Variables de tema (Dark/Light), modo embed, cuadrícula y animaciones
+│   └── styles.css            # Estilos y variables Dark/Light del calendario
 ├── js/
-│   ├── api.js       # Caché sessionStorage/memoria, AbortController, avatar SVG y APIs
-│   ├── calendar.js  # Cuadrícula, delegación de eventos, teclado, rachas y tooltip
-│   └── app.js       # Estado, años dinámicos, sincronización URL/tema y snippet embed
-├── .gitignore
-└── README.md
+│   ├── api.js                # Caché sessionStorage/memoria, AbortController y APIs de GitHub
+│   ├── calendar.js           # Cuadrícula, delegación de eventos, teclado, rachas y tooltip
+│   └── app.js                # Estado, años dinámicos, sincronización URL/tema y snippet embed
+└── src/
+    ├── home.ts               # Entrada Vite del widget de contribuciones
+    └── skills/
+        ├── fonts.css         # @font-face para Geist Pixel Square y Geist Variable
+        ├── skills.css        # Tokens yearin.ai, barra de espectro visible y modo embed
+        ├── types.ts          # Tipos de tecnologías y niveles de seniority
+        ├── level.ts          # Cálculo de nivel general y contraste de colores sobre negro
+        ├── skills.data.ts    # Configuración editable de tecnologías, % e iconos oficiales
+        └── main.ts           # Renderizado accesible (role="progressbar") de skills.html
 ```
 
-## Uso local o en GitHub Pages
+## Desarrollo local y despliegue en GitHub Pages
 
-El proyecto es 100% estático (HTML, CSS y JS), por lo que funciona directamente en **GitHub Pages** sin pasos de compilación:
+```bash
+npm install
+npm run dev      # Servidor de desarrollo en caliente (/, /skills.html)
+npm run build    # Verifica tipos TypeScript y genera ./dist estático
+npm run preview  # Previsualiza el build de producción
+```
 
-1. Sube el repositorio a GitHub.
-2. Ve a **Settings → Pages**.
-3. En **Source**, selecciona la rama `main` y la carpeta `/ (root)`.
-4. Guarda los cambios y abre la URL generada por GitHub Pages.
+Para desplegar automáticamente en **GitHub Pages**:
+1. Sube los cambios a la rama `main`.
+2. En GitHub, ve a **Settings → Pages → Source** y selecciona **GitHub Actions** (el workflow `.github/workflows/deploy.yml` compila y publica `./dist`).
