@@ -1,15 +1,27 @@
 {
-  "name": "devgrid",
+  "name": "@dixonguerrero/devgrid",
   "version": "1.1.0",
-  "private": true,
   "type": "module",
+  "bin": {
+    "devgrid": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.cli.json",
+    "build:cli": "npm run build && node scripts/build-cli.mjs",
+    "cli": "npm run build:cli && node dist/cli.js",
+    "test": "node scripts/build-cli.mjs --test && node --test dist-test/"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "devicon": "^2.16.0",
     "geist": "^1.7.0",
     "typescript": "^5.8.2",
