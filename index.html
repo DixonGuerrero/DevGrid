@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <title>DevGrid · Tech Stack &amp; Actividad GitHub</title>
+    <link rel="stylesheet" href="/src/styles/fonts.css" />
+    <link rel="stylesheet" href="/src/styles/app.css" />
   </head>
   <body>
     <header class="top" data-hide-in-embed>
@@ -24,11 +26,11 @@
           class="ui-btn ui-icon-btn"
         >
           <!-- Icono Sol (visible en dark mode) -->
-          <svg id="sunIcon" class="ui-icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <svg id="sunIcon" class="ui-icon-sm" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
           </svg>
           <!-- Icono Luna (visible en light mode) -->
-          <svg id="moonIcon" class="ui-icon-sm is-hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <svg id="moonIcon" class="ui-icon-sm is-hidden" width="14" height="14" hidden fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
           </svg>
         </button>
@@ -46,14 +48,14 @@
     </footer>
 
     <!-- Tooltip Flotante Interactivo -->
-    <div id="floatingTooltip" role="tooltip" class="dg-tooltip is-hidden">
+    <div id="floatingTooltip" role="tooltip" class="dg-tooltip is-hidden" hidden>
       <span id="tooltipText"></span>
       <div id="tooltipArrow" class="dg-tooltip-arrow"></div>
     </div>
 
     <!-- Notificación Toast discreta para copiado de Embed -->
-    <div id="toastNotification" class="dg-toast is-hidden" role="status" aria-live="polite">
-      <svg class="dg-toast-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+    <div id="toastNotification" class="dg-toast is-hidden" role="status" aria-live="polite" hidden>
+      <svg class="dg-toast-icon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
       </svg>
       <span id="toastMessage">Código HTML copiado al portapapeles</span>

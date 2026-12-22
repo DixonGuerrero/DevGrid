@@ -53,6 +53,7 @@ function showTooltip(dom: CalendarDom, cellEl: HTMLElement): void {
 
   const count = Number(cellEl.dataset.count) || 0;
   dom.tooltipText.textContent = formatTooltipText(count, isoDate);
+  dom.tooltip.hidden = false;
   dom.tooltip.classList.remove('is-hidden', 'is-below');
 
   const rect = cellEl.getBoundingClientRect();
@@ -85,6 +86,7 @@ function showTooltip(dom: CalendarDom, cellEl: HTMLElement): void {
 export function hideTooltip(dom: Pick<CalendarDom, 'tooltip'>): void {
   dom.tooltip.classList.add('is-hidden');
   dom.tooltip.classList.remove('is-below');
+  dom.tooltip.hidden = true;
   if (activeCellEl) {
     activeCellEl.classList.remove('active-cell');
     activeCellEl = null;

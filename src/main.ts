@@ -1,6 +1,3 @@
-import './styles/fonts.css';
-import './styles/app.css';
-
 import { initGitHubSection } from './github/section';
 import { createScrollReveal } from './shared/reveal';
 import { mountStackSection } from './skills/section';
@@ -92,6 +89,8 @@ function applyTheme(
 
   sunIcon?.classList.toggle('is-hidden', isLightMode);
   moonIcon?.classList.toggle('is-hidden', !isLightMode);
+  sunIcon?.toggleAttribute('hidden', isLightMode);
+  moonIcon?.toggleAttribute('hidden', !isLightMode);
   toggleBtn?.setAttribute('aria-pressed', String(isLightMode));
 
   if (persist) {
@@ -108,12 +107,14 @@ function showToast(msg: string): void {
   if (!toast || !toastMessage) return;
 
   toastMessage.textContent = msg;
+  toast.hidden = false;
   toast.classList.remove('is-hidden');
   if (toastTimer !== null) {
     window.clearTimeout(toastTimer);
   }
   toastTimer = window.setTimeout(() => {
     toast.classList.add('is-hidden');
+    toast.hidden = true;
   }, 2800);
 }
 
