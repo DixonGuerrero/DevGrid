@@ -14,7 +14,7 @@ import {
   PIXEL_RESET,
   PIXEL_SPARKLE,
   PIXEL_UPLOAD,
-} from './pixelIcons';
+} from '../shared/pixelIcons';
 import { AI_PROFILE_PROMPT } from './prompt';
 import type { ProfileSource, UserProfileData } from './types';
 

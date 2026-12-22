@@ -8,6 +8,13 @@ import {
   escapeHtml,
   renderRampGrid,
 } from '../shared/blockGrid';
+import {
+  PIXEL_CHEVRON_DOWN,
+  PIXEL_CODE,
+  PIXEL_REFRESH,
+  PIXEL_SEARCH,
+  renderRegularityTierIcon,
+} from '../shared/pixelIcons';
 import type { RevealController } from '../shared/reveal';
 import {
   GitHubApiError,
@@ -52,64 +59,59 @@ function buildSectionMarkup(username: string): string {
   const profileUrl = `https://github.com/${encodeURIComponent(username)}`;
 
   const tiersMarkup = REGULARITY_TIERS.map(
-    (t) => `<span class="tier-item" data-grade="${t.grade}">${t.grade} &middot; ${escapeHtml(t.label)}</span>`
+    (t) =>
+      `<span class="tier-item tier-item-icon" data-grade="${t.grade}">${renderRegularityTierIcon(t.grade, 18)}<span>${escapeHtml(t.label)}</span></span>`
   ).join('');
 
   return `
     <header class="gh-head" data-reveal>
-      <div class="gh-title-group">
+      <div class="gh-hero">
         <h2>Actividad <span class="gh-accent">GitHub.</span></h2>
-        <div class="gh-profile-inline">
-          <a id="profileLinkAvatar" href="${profileUrl}" target="_blank" rel="noopener noreferrer" class="gh-avatar-link">
-            <img id="userAvatar" src="https://github.com/${encodeURIComponent(username)}.png" alt="Avatar de GitHub" class="gh-avatar" width="28" height="28" />
-          </a>
-          <a id="profileLinkName" href="${profileUrl}" target="_blank" rel="noopener noreferrer" class="gh-profile-name">
-            <span id="displayName">${safeUser}</span>
-          </a>
-          <span id="userHandleSub" class="gh-profile-sub">@${safeUser}</span>
-          <span id="dataSourceBadge" class="gh-source-badge">Historial anual</span>
+        <div class="gh-toolbar">
+          <div class="gh-profile-inline">
+            <a id="profileLinkAvatar" href="${profileUrl}" target="_blank" rel="noopener noreferrer" class="gh-avatar-link">
+              <img id="userAvatar" src="https://github.com/${encodeURIComponent(username)}.png" alt="Avatar de GitHub" class="gh-avatar" width="26" height="26" />
+            </a>
+            <a id="profileLinkName" href="${profileUrl}" target="_blank" rel="noopener noreferrer" class="gh-profile-name">
+              <span id="displayName">${safeUser}</span>
+            </a>
+            <span id="userHandleSub" class="gh-profile-sub">@${safeUser}</span>
+            <span id="dataSourceBadge" class="gh-source-badge px">Historial anual</span>
+          </div>
+
+          <div class="gh-controls">
+            <form id="userForm" class="gh-search-form" data-hide-in-embed>
+              <span class="gh-at-prefix px">@</span>
+              <input
+                id="usernameInput"
+                type="text"
+                value="${safeUser}"
+                placeholder="usuario..."
+                aria-label="Usuario de GitHub"
+                class="gh-search-input"
+              />
+              <button type="submit" title="Consultar usuario" aria-label="Consultar usuario" class="gh-search-submit">
+                ${PIXEL_SEARCH}
+              </button>
+            </form>
+
+            <div class="gh-select-wrapper">
+              <select id="yearSelect" aria-label="Seleccionar período" class="gh-year-select">
+                <option value="last" selected>Último año</option>
+              </select>
+              <span class="gh-select-chevron" aria-hidden="true">${PIXEL_CHEVRON_DOWN}</span>
+            </div>
+
+            <button id="refreshBtn" type="button" title="Recargar datos" aria-label="Recargar datos" class="ui-btn ui-icon-btn" data-hide-in-embed>
+              <span id="refreshIcon" class="gh-refresh-wrap">${PIXEL_REFRESH}</span>
+            </button>
+
+            <button id="copyEmbedBtn" type="button" title="Copiar código HTML para embeber" aria-label="Copiar código HTML para embeber" class="ui-btn ui-pill-btn" data-hide-in-embed>
+              ${PIXEL_CODE}
+              <span class="ui-btn-label">Embed</span>
+            </button>
+          </div>
         </div>
-      </div>
-
-      <div class="gh-controls">
-        <form id="userForm" class="gh-search-form" data-hide-in-embed>
-          <span class="gh-at-prefix">@</span>
-          <input
-            id="usernameInput"
-            type="text"
-            value="${safeUser}"
-            placeholder="usuario..."
-            aria-label="Usuario de GitHub"
-            class="gh-search-input"
-          />
-          <button type="submit" title="Consultar usuario" aria-label="Consultar usuario" class="gh-search-submit">
-            <svg class="ui-icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
-            </svg>
-          </button>
-        </form>
-
-        <div class="gh-select-wrapper">
-          <select id="yearSelect" aria-label="Seleccionar período" class="gh-year-select">
-            <option value="last" selected>Último año</option>
-          </select>
-          <svg class="gh-select-chevron" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 9l6 6 6-6"/>
-          </svg>
-        </div>
-
-        <button id="refreshBtn" type="button" title="Recargar datos" aria-label="Recargar datos" class="ui-btn ui-icon-btn" data-hide-in-embed>
-          <svg id="refreshIcon" class="ui-icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-        </button>
-
-        <button id="copyEmbedBtn" type="button" title="Copiar código HTML para embeber" aria-label="Copiar código HTML para embeber" class="ui-btn ui-pill-btn" data-hide-in-embed>
-          <svg class="ui-icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
-          </svg>
-          <span class="ui-btn-label">Embed</span>
-        </button>
       </div>
     </header>
 
@@ -122,7 +124,10 @@ function buildSectionMarkup(username: string): string {
       <div class="overall-head">
         <div>
           <span class="overall-eyebrow">Regularidad de contribuciones</span>
-          <strong id="ghRegularityLabel" class="overall-tier">Calculando…</strong>
+          <div class="gh-reg-title-row">
+            <span id="ghRegularityIcon" class="gh-tier-badge" aria-hidden="true">${renderRegularityTierIcon('D', 28)}</span>
+            <strong id="ghRegularityLabel" class="overall-tier">Calculando…</strong>
+          </div>
         </div>
         <span id="ghRegularityScore" class="overall-score gh-score">--%</span>
       </div>
@@ -242,6 +247,7 @@ export function initGitHubSection(
   const closeBannerBtn = $<HTMLButtonElement>('closeBannerBtn');
 
   const regularityBlock = $<HTMLElement>('ghRegularityBlock');
+  const regularityIcon = $<HTMLElement>('ghRegularityIcon');
   const regularityLabel = $<HTMLElement>('ghRegularityLabel');
   const regularityScore = $<HTMLElement>('ghRegularityScore');
   const regularityProgress = $<HTMLElement>('ghRegularityProgress');
@@ -384,11 +390,13 @@ export function initGitHubSection(
   function renderStats(stats: GitHubStats): void {
     const { regularity, streaks, busiestDay, weekdays, weekendSharePct } = stats;
 
-    // 1. Barra de Regularidad (7x52 verde GitHub inclinada)
-    regularityLabel.textContent = `${regularity.grade} · ${regularity.label}`;
+    // 1. Barra de Regularidad (7x52 verde GitHub inclinada) + icono pixel del nivel
+    regularityIcon.innerHTML = renderRegularityTierIcon(regularity.grade, 28);
+    regularityIcon.dataset.grade = regularity.grade;
+    regularityLabel.textContent = regularity.label;
     regularityProgress.setAttribute(
       'aria-label',
-      `Regularidad: ${regularity.grade} ${regularity.label} (${regularity.score}%)`
+      `Regularidad: ${regularity.label} (${regularity.score}%)`
     );
     regularityProgress.setAttribute('aria-valuenow', String(regularity.score));
 

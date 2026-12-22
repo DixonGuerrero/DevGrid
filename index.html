@@ -23,10 +23,11 @@
           class="ui-btn ui-pill-btn pm-trigger-btn"
           title="Crea o actualiza tu perfil DevGrid con IA"
         >
-          <svg class="px-icon pm-trigger-sparkle" width="13" height="13" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-            <path fill="#a855f7" d="M7 1h2v3H7zM7 12h2v3H7zM1 7h3v2H1zM12 7h3v2h-3z"/>
-            <path fill="#00e5ff" d="M6 4h4v2H6zM6 10h4v2H6zM4 6h2v4H4zM10 6h2v4h-2z"/>
-            <path fill="currentColor" d="M6 6h4v4H6z"/>
+          <svg class="px-icon pm-trigger-sparkle" width="16" height="16" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="#a855f7" d="M10 2h2v3h-2zM10 17h2v3h-2zM2 10h3v2H2zM17 10h3v2h-3z"/>
+            <path fill="#00e5ff" d="M9 5h4v2H9zM9 15h4v2H9zM5 9h2v4H5zM15 9h2v4h-2zM7 7h2v2H7zM13 7h2v2h-2zM7 13h2v2H7zM13 13h2v2h-2z"/>
+            <path fill="currentColor" d="M9 7h4v8H9zM7 9h8v4H7z"/>
+            <path fill="#ffd600" d="M19 2h2v2h-2zM17 4h6v2h-6zM19 6h2v2h-2z"/>
           </svg>
           <span id="profileModalDot" class="pm-active-dot is-hidden" hidden aria-hidden="true"></span>
           <span id="profileModalBtnLabel">Crear el mío</span>
@@ -40,13 +41,13 @@
           aria-pressed="false"
           class="ui-btn ui-icon-btn"
         >
-          <!-- Icono Sol (visible en dark mode) -->
-          <svg id="sunIcon" class="ui-icon-sm" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          <!-- Icono Sol pixel-art 24x24 (visible en dark mode) -->
+          <svg id="sunIcon" class="px-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2H2zM19 11h3v2h-3zM4 4h2v2H4zM6 6h2v2H6zM18 4h2v2h-2zM16 6h2v2h-2zM4 18h2v2H4zM6 16h2v2H6zM18 18h2v2h-2zM16 16h2v2h-2zM9 7h6v2H9zM7 9h10v6H7zM9 15h6v2H9z"/>
           </svg>
-          <!-- Icono Luna (visible en light mode) -->
-          <svg id="moonIcon" class="ui-icon-sm is-hidden" width="14" height="14" hidden fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          <!-- Icono Luna pixel-art 24x24 (visible en light mode) -->
+          <svg id="moonIcon" class="px-icon is-hidden" width="16" height="16" hidden viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M10 3h5v2h-5zM7 5h4v2H7zM5 7h4v3H5zM4 10h4v5H4zM5 15h4v2H5zM7 17h5v2H7zM9 19h8v2H9zM16 17h4v2h-4zM18 14h2v3h-2zM12 17h4v2h-4z"/>
           </svg>
         </button>
       </nav>
@@ -78,8 +79,8 @@
 
     <!-- Notificación Toast discreta para copiado de Embed -->
     <div id="toastNotification" class="dg-toast is-hidden" role="status" aria-live="polite" hidden>
-      <svg class="dg-toast-icon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+      <svg class="px-icon dg-toast-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M19 5h3v3h-3zM17 7h3v3h-3zM15 9h3v3h-3zM13 11h3v3h-3zM11 13h3v3h-3zM9 15h3v3H9zM7 13h3v3H7zM5 11h3v3H5zM3 9h3v3H3z"/>
       </svg>
       <span id="toastMessage">Código HTML copiado al portapapeles</span>
     </div>

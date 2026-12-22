@@ -508,6 +508,57 @@ body.is-embed .container {
   box-shadow: 0 0 8px var(--gh-accent);
 }
 
+.tier-item.tier-item-icon::before {
+  display: none;
+}
+
+.tier-item.tier-item-icon {
+  gap: 7px;
+}
+
+.tier-item.tier-item-icon .tier-px-icon {
+  opacity: 0.42;
+  filter: grayscale(0.75);
+  transition: opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+}
+
+.tier-item.tier-item-icon.is-active .tier-px-icon {
+  opacity: 1;
+  filter: none;
+}
+
+.gh-reg-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.gh-tier-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid color-mix(in srgb, var(--gh-accent) 40%, var(--border-strong));
+  background: color-mix(in srgb, var(--gh-accent) 10%, var(--surface));
+  flex-shrink: 0;
+}
+
+.gh-tier-badge[data-grade="C"] {
+  border-color: rgba(255, 153, 0, 0.4);
+  background: rgba(255, 153, 0, 0.1);
+}
+
+.gh-tier-badge[data-grade="A"] {
+  border-color: rgba(255, 109, 0, 0.45);
+  background: rgba(255, 109, 0, 0.1);
+}
+
+.gh-tier-badge[data-grade="S"] {
+  border-color: color-mix(in srgb, var(--overall-score-color) 50%, var(--border-strong));
+  background: color-mix(in srgb, var(--overall-score-color) 12%, var(--surface));
+}
+
 .theme-light .tier-item.is-active::before {
   box-shadow: none;
 }
@@ -627,25 +678,34 @@ body.is-embed .container {
 }
 
 .gh-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
   margin-bottom: 24px;
 }
 
-.gh-title-group {
-  min-width: 0;
-}
-
-.gh-title-group h2 {
-  font: 400 clamp(32px, 5vw, 50px) / 1.04 var(--pixel);
-  margin: 0 0 10px;
+.gh-hero h2 {
+  font: 400 clamp(38px, 6vw, 64px) / 1.02 var(--pixel);
+  margin: 4px 0 14px;
 }
 
 .gh-accent {
-  color: var(--gh-accent);
+  background: linear-gradient(90deg, #00e5ff 0%, #39d353 55%, #00e676 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.theme-light .gh-accent {
+  background: linear-gradient(90deg, #0284c7 0%, #1a7f37 60%, #15803d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gh-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
 }
 
 .gh-profile-inline {
@@ -665,7 +725,7 @@ body.is-embed .container {
   display: block;
   width: 26px;
   height: 26px;
-  border-radius: 9999px;
+  border-radius: 2px;
   border: 1px solid var(--border-strong);
   object-fit: cover;
   background: var(--surface);
@@ -689,7 +749,7 @@ body.is-embed .container {
   align-items: center;
   padding: 2px 8px;
   font-size: 11px;
-  line-height: 1.2;
+  line-height: 1.25;
   border: 1px solid var(--badge-border);
   background: var(--badge-bg);
   color: var(--badge-text);
@@ -709,12 +769,18 @@ body.is-embed .container {
   gap: 6px;
 }
 
+.gh-refresh-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .gh-search-form {
   display: flex;
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  padding: 0 6px;
+  padding: 0 7px;
   height: 30px;
   transition: border-color 0.15s ease;
 }
@@ -725,18 +791,18 @@ body.is-embed .container {
 
 .gh-at-prefix {
   font-size: 12px;
-  color: var(--mute);
+  color: var(--gh-accent);
   user-select: none;
-  margin-right: 3px;
+  margin-right: 4px;
 }
 
 .gh-search-input {
   background: transparent;
   border: 0;
   padding: 0;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--fg);
-  width: 96px;
+  width: 100px;
   outline: none;
 }
 
@@ -772,7 +838,7 @@ body.is-embed .container {
   border: 1px solid var(--border-strong);
   height: 30px;
   padding: 0 26px 0 10px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--fg);
   cursor: pointer;
   outline: none;
@@ -788,8 +854,7 @@ body.is-embed .container {
   right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  width: 13px;
-  height: 13px;
+  display: inline-flex;
   color: var(--mute);
   pointer-events: none;
 }
@@ -837,7 +902,7 @@ body.is-embed .container {
 }
 
 .kpi {
-  padding: 18px 16px 18px 0;
+  padding: 20px 18px 20px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -848,23 +913,23 @@ body.is-embed .container {
 
 .kpi b {
   display: block;
-  font: 400 30px/1.15 var(--pixel);
-  margin-top: 4px;
+  font: 400 34px/1.12 var(--pixel);
+  margin-top: 6px;
   color: var(--fg);
   white-space: nowrap;
 }
 
 .kpi small {
   display: block;
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--mute);
   font-size: 12px;
 }
 
 /* Calendario interactivo 7x53 */
 .gh-calendar-sec {
-  padding-top: 28px;
-  padding-bottom: 24px;
+  padding-top: 32px;
+  padding-bottom: 26px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -883,13 +948,13 @@ body.is-embed .container {
   display: flex;
   align-items: center;
   margin-bottom: 6px;
-  padding-left: 32px;
+  padding-left: 34px;
 }
 
 .dg-months-row {
   position: relative;
   height: 16px;
-  font-size: 11px;
+  font: 400 11px/1.2 var(--pixel);
   color: var(--mute);
 }
 
@@ -908,8 +973,7 @@ body.is-embed .container {
   display: grid;
   grid-template-rows: repeat(7, 11px);
   gap: 3px;
-  font-size: 10px;
-  line-height: 11px;
+  font: 400 10px/11px var(--pixel);
   color: var(--mute);
   padding-right: 4px;
   padding-top: 1px;
@@ -987,7 +1051,7 @@ body.is-embed .container {
 }
 
 .dg-legend-label {
-  font-size: 11px;
+  font: 400 11px/1 var(--pixel);
 }
 
 .dg-legend-swatch {
@@ -1003,26 +1067,30 @@ body.is-embed .container {
 
 /* Desglose Día de la semana (estilo yearin.ai + mini barras inclinadas de bloques) */
 .gh-weekdays-sec {
-  padding-top: 28px;
+  padding-top: 32px;
 }
 
 .weekday-row {
   display: grid;
-  grid-template-columns: 96px 1fr 56px;
+  grid-template-columns: 104px 1fr 56px;
   align-items: center;
   gap: 14px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
 
 .weekday-name {
-  font-size: 14px;
+  font: 400 13px/1.2 var(--pixel);
   color: var(--dim);
 }
 
 .weekday-row.is-lead .weekday-name,
 .weekday-row.is-lead .weekday-val {
   color: var(--fg);
+}
+
+.weekday-row:hover .grid-cell.is-filled {
+  filter: brightness(1.1);
 }
 
 .weekday-bar-wrap {
@@ -1034,7 +1102,7 @@ body.is-embed .container {
 }
 
 .weekday-val {
-  font-size: 16px;
+  font-size: 17px;
   color: var(--dim);
 }
 
