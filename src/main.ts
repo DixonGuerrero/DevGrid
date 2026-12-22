@@ -147,13 +147,18 @@ function resolveSectionMode(raw: string | null): SectionMode {
 function updateProfileUiChrome(): void {
   const profileBtnLabel = document.getElementById('profileModalBtnLabel');
   const profileBtnDot = document.getElementById('profileModalDot');
-  const footerHandle = document.getElementById('footerHandle');
+  const footerProfileBtnLabel = document.getElementById('footerProfileBtnLabel');
+  const footerHandle = document.getElementById('footerHandle') as HTMLAnchorElement | null;
   const sharedBanner = document.getElementById('sharedProfileBanner');
   const sharedBannerText = document.getElementById('sharedProfileText');
   const sharedBackBtn = document.getElementById('sharedBackBtn');
 
+  const btnText = profileSource === 'local' ? 'Mi perfil' : 'Crear el mío';
   if (profileBtnLabel) {
-    profileBtnLabel.textContent = profileSource === 'local' ? 'Mi perfil' : 'Crear el mío';
+    profileBtnLabel.textContent = btnText;
+  }
+  if (footerProfileBtnLabel) {
+    footerProfileBtnLabel.textContent = btnText;
   }
   if (profileBtnDot) {
     const showDot = profileSource === 'local';
@@ -162,7 +167,13 @@ function updateProfileUiChrome(): void {
   }
 
   if (footerHandle) {
-    footerHandle.textContent = activeProfile.user ? `@${activeProfile.user}` : 'Mi perfil DevGrid';
+    if (activeProfile.user) {
+      footerHandle.textContent = `@${activeProfile.user}`;
+      footerHandle.href = `https://github.com/${encodeURIComponent(activeProfile.user)}`;
+    } else {
+      footerHandle.textContent = 'perfil local';
+      footerHandle.href = '#stackSection';
+    }
   }
 
   if (sharedBanner && sharedBannerText && sharedBackBtn) {
@@ -220,9 +231,14 @@ function init(): void {
     document.body.classList.add('is-embed');
   }
 
+  const yearStr = String(new Date().getFullYear());
   const yearEl = document.getElementById('currentYear');
   if (yearEl) {
-    yearEl.textContent = String(new Date().getFullYear());
+    yearEl.textContent = yearStr;
+  }
+  const footerYearEl = document.getElementById('footerYear');
+  if (footerYearEl) {
+    footerYearEl.textContent = yearStr;
   }
 
   // Tema inicial (URL -> localStorage -> prefers-color-scheme)
@@ -323,6 +339,7 @@ function init(): void {
     });
 
     document.getElementById('profileModalBtn')?.addEventListener('click', () => modal.open());
+    document.getElementById('footerProfileBtn')?.addEventListener('click', () => modal.open());
     document.getElementById('sharedCreateBtn')?.addEventListener('click', () => modal.open());
 
     document.getElementById('sharedBackBtn')?.addEventListener('click', () => {

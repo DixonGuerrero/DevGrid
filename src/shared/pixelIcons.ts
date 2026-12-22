@@ -5,13 +5,50 @@ import type { RegularityGrade } from '../github/types';
  * shape-rendering="crispEdges") diseñada para armonizar con Geist Pixel Square.
  */
 
-export const PIXEL_SPARKLE = `<svg class="px-icon" width="24" height="24" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
-  <path fill="#a855f7" d="M10 2h2v3h-2zM10 17h2v3h-2zM2 10h3v2H2zM17 10h3v2h-3z"/>
-  <path fill="#00e5ff" d="M9 5h4v2H9zM9 15h4v2H9zM5 9h2v4H5zM15 9h2v4h-2zM7 7h2v2H7zM13 7h2v2h-2zM7 13h2v2H7zM13 13h2v2h-2z"/>
-  <path fill="#ffffff" d="M9 7h4v8H9zM7 9h8v4H7z"/>
-  <path fill="#ffd600" d="M19 2h2v2h-2zM17 4h6v2h-6zM19 6h2v2h-2z"/>
-  <path fill="#00e676" d="M18 16h2v2h-2zM16 18h6v2h-6zM18 20h2v2h-2z"/>
+export function renderNebulaIcon(idPrefix: string, size = 28): string {
+  return `<svg class="px-icon nebula-icon" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+  <defs>
+    <filter id="${idPrefix}Blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.1" />
+    </filter>
+    <radialGradient id="${idPrefix}Cyan" cx="42%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#99f6e4" stop-opacity="0.95" />
+      <stop offset="50%" stop-color="#2dd4bf" stop-opacity="0.78" />
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="${idPrefix}Amber" cx="55%" cy="52%" r="56%">
+      <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.92" />
+      <stop offset="48%" stop-color="#f59e0b" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#d97706" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="${idPrefix}Violet" cx="50%" cy="55%" r="55%">
+      <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.85" />
+      <stop offset="55%" stop-color="#a855f7" stop-opacity="0.58" />
+      <stop offset="100%" stop-color="#6d28d9" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="${idPrefix}MaskGrad" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+      <stop offset="65%" stop-color="#ffffff" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="${idPrefix}Dots" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect x="0.75" y="0.75" width="1.1" height="1.1" fill="#ffffff" fill-opacity="0.52" />
+    </pattern>
+    <mask id="${idPrefix}DotMask">
+      <circle cx="16" cy="16" r="12" fill="url(#${idPrefix}MaskGrad)" />
+    </mask>
+  </defs>
+  <g filter="url(#${idPrefix}Blur)">
+    <ellipse cx="12.5" cy="14" rx="9.2" ry="7.6" fill="url(#${idPrefix}Cyan)" />
+    <ellipse cx="19.5" cy="17.8" rx="8.4" ry="7.4" fill="url(#${idPrefix}Violet)" />
+    <ellipse cx="17.2" cy="14.5" rx="7.2" ry="6.8" fill="url(#${idPrefix}Amber)" />
+    <circle cx="15.5" cy="15.2" r="3.4" fill="#ffffff" fill-opacity="0.65" />
+  </g>
+  <rect x="4" y="4" width="24" height="24" fill="url(#${idPrefix}Dots)" mask="url(#${idPrefix}DotMask)" />
 </svg>`;
+}
+
+export const PIXEL_SPARKLE = renderNebulaIcon('pmNebula', 30);
 
 export const PIXEL_CLOSE = `<svg class="px-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
   <path d="M4 4h3v3H4zM7 7h3v3H7zM10 10h4v4h-4zM14 14h3v3h-3zM17 17h3v3h-3zM17 4h3v3h-3zM14 7h3v3h-3zM7 14h3v3H7zM4 17h3v3H4z"/>

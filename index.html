@@ -23,11 +23,45 @@
           class="ui-btn ui-pill-btn pm-trigger-btn"
           title="Crea o actualiza tu perfil DevGrid con IA"
         >
-          <svg class="px-icon pm-trigger-sparkle" width="16" height="16" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
-            <path fill="#a855f7" d="M10 2h2v3h-2zM10 17h2v3h-2zM2 10h3v2H2zM17 10h3v2h-3z"/>
-            <path fill="#00e5ff" d="M9 5h4v2H9zM9 15h4v2H9zM5 9h2v4H5zM15 9h2v4h-2zM7 7h2v2H7zM13 7h2v2h-2zM7 13h2v2H7zM13 13h2v2h-2z"/>
-            <path fill="currentColor" d="M9 7h4v8H9zM7 9h8v4H7z"/>
-            <path fill="#ffd600" d="M19 2h2v2h-2zM17 4h6v2h-6zM19 6h2v2h-2z"/>
+          <svg class="px-icon nebula-icon pm-trigger-sparkle" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+            <defs>
+              <filter id="navNebulaBlur" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.1" />
+              </filter>
+              <radialGradient id="navNebulaCyan" cx="42%" cy="42%" r="58%">
+                <stop offset="0%" stop-color="#99f6e4" stop-opacity="0.95" />
+                <stop offset="50%" stop-color="#2dd4bf" stop-opacity="0.78" />
+                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="navNebulaAmber" cx="55%" cy="52%" r="56%">
+                <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.92" />
+                <stop offset="48%" stop-color="#f59e0b" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#d97706" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="navNebulaViolet" cx="50%" cy="55%" r="55%">
+                <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.85" />
+                <stop offset="55%" stop-color="#a855f7" stop-opacity="0.58" />
+                <stop offset="100%" stop-color="#6d28d9" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="navNebulaMaskGrad" cx="50%" cy="50%" r="48%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+                <stop offset="65%" stop-color="#ffffff" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </radialGradient>
+              <pattern id="navNebulaDots" width="3" height="3" patternUnits="userSpaceOnUse">
+                <rect x="0.75" y="0.75" width="1.1" height="1.1" fill="#ffffff" fill-opacity="0.52" />
+              </pattern>
+              <mask id="navNebulaDotMask">
+                <circle cx="16" cy="16" r="12" fill="url(#navNebulaMaskGrad)" />
+              </mask>
+            </defs>
+            <g filter="url(#navNebulaBlur)">
+              <ellipse cx="12.5" cy="14" rx="9.2" ry="7.6" fill="url(#navNebulaCyan)" />
+              <ellipse cx="19.5" cy="17.8" rx="8.4" ry="7.4" fill="url(#navNebulaViolet)" />
+              <ellipse cx="17.2" cy="14.5" rx="7.2" ry="6.8" fill="url(#navNebulaAmber)" />
+              <circle cx="15.5" cy="15.2" r="3.4" fill="#ffffff" fill-opacity="0.65" />
+            </g>
+            <rect x="4" y="4" width="24" height="24" fill="url(#navNebulaDots)" mask="url(#navNebulaDotMask)" />
           </svg>
           <span id="profileModalDot" class="pm-active-dot is-hidden" hidden aria-hidden="true"></span>
           <span id="profileModalBtnLabel">Crear el mío</span>
@@ -67,8 +101,48 @@
     </main>
 
     <footer class="foot" data-hide-in-embed>
-      <span id="footerHandle">@DixonGuerrero</span>
-      <span class="px">devgrid</span>
+      <div class="foot-accent" aria-hidden="true"></div>
+
+      <div class="foot-main">
+        <div class="foot-brand-col">
+          <div class="foot-brand-row">
+            <a class="foot-brand px" href="#stackSection">devgrid</a>
+            <span class="foot-year px" id="footerYear">2026</span>
+            <a id="footerHandle" class="foot-handle px" href="https://github.com/DixonGuerrero" target="_blank" rel="noopener noreferrer">@DixonGuerrero</a>
+          </div>
+          <p class="foot-tagline">100% estático &middot; tu perfil vive solo en tu navegador.</p>
+        </div>
+
+        <div class="foot-actions">
+          <button id="footerProfileBtn" type="button" class="ui-btn ui-pill-btn foot-action-btn">
+            <svg class="px-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M11 3h2v8h8v2h-8v8h-2v-8H3v-2h8z"/>
+            </svg>
+            <span id="footerProfileBtnLabel">Crear el mío</span>
+          </button>
+
+          <a class="ui-btn ui-pill-btn foot-action-btn" href="https://github.com/DixonGuerrero/DevGrid" target="_blank" rel="noopener noreferrer">
+            <svg class="px-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M6 7h2v2H6zM4 9h2v2H4zM2 11h2v2H2zM4 13h2v2H4zM6 15h2v2H6zM16 7h2v2h-2zM18 9h2v2h-2zM20 11h2v2h-2zM18 13h2v2h-2zM16 15h2v2h-2zM13 5h2v3h-2zM12 8h2v3h-2zM11 11h2v3h-2zM10 14h2v3h-2zM9 17h2v2H9z"/>
+            </svg>
+            <span>Repo</span>
+          </a>
+
+          <a class="ui-btn ui-icon-btn foot-top-btn" href="#stackSection" title="Volver arriba" aria-label="Volver arriba">
+            <svg class="px-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M11 4h2v2h-2zM9 6h6v2H9zM7 8h10v2H7zM5 10h4v2H5zM15 10h4v2h-4zM11 10h2v10h-2z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="foot-bottom">
+        <span class="foot-credits">
+          Hecho por <a href="https://dixonguerrero.dev" target="_blank" rel="noopener noreferrer">Dixon Guerrero</a>
+          &middot; Inspirado en <a href="https://yearin.ai" target="_blank" rel="noopener noreferrer">yearin.ai</a>
+        </span>
+        <span class="foot-stack px">Geist Pixel &middot; Devicon &middot; GitHub API</span>
+      </div>
     </footer>
 
     <!-- Tooltip Flotante Interactivo -->
