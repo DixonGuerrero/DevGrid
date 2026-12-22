@@ -131,6 +131,20 @@
             </svg>
           </button>
 
+          <!-- Enlace a página de Tecnologías (Skills) -->
+          <a
+            href="./skills.html"
+            title="Ver nivel por tecnología"
+            aria-label="Ver nivel por tecnología"
+            class="dg-embed-btn"
+            data-hide-in-embed
+          >
+            <svg class="dg-icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 15V9m5 6V5m5 10v-4"/>
+            </svg>
+            <span class="dg-embed-label">Skills</span>
+          </a>
+
           <!-- Botón Copiar Código Embed -->
           <button
             id="copyEmbedBtn"
@@ -268,8 +282,6 @@
     <span id="toastMessage">Código HTML copiado al portapapeles</span>
   </div>
 
-  <script defer src="js/api.js"></script>
-  <script defer src="js/calendar.js"></script>
-  <script defer src="js/app.js"></script>
+  <script type="module" src="/src/home.ts"></script>
 </body>
 </html>

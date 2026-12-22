@@ -480,5 +480,9 @@
     loadGitHubActivity();
   }
 
-  global.addEventListener('DOMContentLoaded', init);
+  if (document.readyState === 'loading') {
+    global.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })(window);
