@@ -5,11 +5,41 @@ import {
   SENIORITY_TIERS,
   clampPercentage,
   ensureVibrantOnBlack,
+  interpolateSpectrumColor,
   resolveOverallSummary,
   resolveSeniorityTier,
 } from './level';
 import { SKILLS_DATA } from './skills.data';
 import type { SkillItem, SkillsConfig } from './types';
+
+const GRID_ROWS = 8;
+const GRID_COLS = 52;
+
+function renderOverallGrid(pct: number): string {
+  const totalBlocks = GRID_ROWS * GRID_COLS;
+  const filledBlocks = Math.round((clampPercentage(pct) / 100) * totalBlocks);
+  const lastFilledCol = filledBlocks > 0 ? Math.floor((filledBlocks - 1) / GRID_ROWS) : 0;
+
+  const cells: string[] = [];
+  for (let col = 0; col < GRID_COLS; col++) {
+    const t = lastFilledCol > 0 ? col / lastFilledCol : 1;
+    const colColor = interpolateSpectrumColor(t);
+
+    for (let row = 0; row < GRID_ROWS; row++) {
+      const index = col * GRID_ROWS + row;
+      const isFilled = index < filledBlocks;
+      if (isFilled) {
+        cells.push(
+          `<span class="grid-cell is-filled" style="--cell-color:${colColor};--col:${col}"></span>`
+        );
+      } else {
+        cells.push('<span class="grid-cell"></span>');
+      }
+    }
+  }
+
+  return cells.join('');
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -73,14 +103,16 @@ function renderSkillsPage(config: SkillsConfig): string {
       </div>
 
       <div
-        class="spectrum-track"
+        class="spectrum-scroll"
         role="progressbar"
         aria-label="Nivel general: ${escapeHtml(overall.tier)} (${overall.level}%)"
         aria-valuenow="${overall.level}"
         aria-valuemin="0"
         aria-valuemax="100"
       >
-        <i class="spectrum-fill" style="--target-width:${overall.level}%"></i>
+        <div class="spectrum-grid" aria-hidden="true">
+          ${renderOverallGrid(overall.level)}
+        </div>
       </div>
 
       <div class="tiers" aria-hidden="true">

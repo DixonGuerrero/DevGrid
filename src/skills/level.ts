@@ -45,6 +45,40 @@ export function resolveOverallSummary(
   return { level: finalLevel, tier: finalTier };
 }
 
+export const SPECTRUM_STOPS: readonly { pos: number; rgb: readonly [number, number, number] }[] = [
+  { pos: 0.0, rgb: [37, 99, 255] }, // #2563ff blue
+  { pos: 0.18, rgb: [0, 229, 255] }, // #00e5ff cyan
+  { pos: 0.36, rgb: [0, 230, 118] }, // #00e676 green
+  { pos: 0.54, rgb: [255, 214, 0] }, // #ffd600 yellow
+  { pos: 0.72, rgb: [255, 109, 0] }, // #ff6d00 orange
+  { pos: 0.86, rgb: [255, 23, 68] }, // #ff1744 red/magenta
+  { pos: 1.0, rgb: [168, 85, 247] }, // #a855f7 violet
+];
+
+/**
+ * Interpola un color hex vibrante a lo largo del espectro visible (0 = azul, 1 = violeta).
+ */
+export function interpolateSpectrumColor(t: number): string {
+  const clamped = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0));
+
+  for (let i = 1; i < SPECTRUM_STOPS.length; i++) {
+    const prev = SPECTRUM_STOPS[i - 1];
+    const next = SPECTRUM_STOPS[i];
+    if (clamped <= next.pos) {
+      const localT = (clamped - prev.pos) / (next.pos - prev.pos);
+      const r = Math.round(prev.rgb[0] + (next.rgb[0] - prev.rgb[0]) * localT);
+      const g = Math.round(prev.rgb[1] + (next.rgb[1] - prev.rgb[1]) * localT);
+      const b = Math.round(prev.rgb[2] + (next.rgb[2] - prev.rgb[2]) * localT);
+      return (
+        '#' +
+        [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')
+      );
+    }
+  }
+
+  return '#a855f7';
+}
+
 /**
  * Garantiza contraste vibrante sobre fondo #000000 (inspirado en logos.ts de yearin.ai).
  */
