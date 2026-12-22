@@ -80,6 +80,65 @@ export function interpolateSpectrumColor(t: number): string {
 }
 
 /**
+ * Genera un degradado de intensidad (oscuro -> color vibrante -> brillo sutil) para una tecnología.
+ */
+export function buildTechGradientColor(hex: string, t: number): string {
+  const clean = ensureVibrantOnBlack(hex);
+  const clamped = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0));
+  const n = parseInt(clean.slice(1), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+
+  const peakPos = 0.82;
+  let nextR: number;
+  let nextG: number;
+  let nextB: number;
+
+  if (clamped <= peakPos) {
+    const intensity = 0.3 + (clamped / peakPos) * 0.7;
+    nextR = r * intensity;
+    nextG = g * intensity;
+    nextB = b * intensity;
+  } else {
+    const highlight = ((clamped - peakPos) / (1 - peakPos)) * 0.18;
+    nextR = r + (255 - r) * highlight;
+    nextG = g + (255 - g) * highlight;
+    nextB = b + (255 - b) * highlight;
+  }
+
+  return (
+    '#' +
+    [nextR, nextG, nextB]
+      .map((channel) => Math.round(channel).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+/**
+ * Calcula cuántas columnas se llenan por fila para generar un borde inclinado ("/"),
+ * manteniendo el promedio fiel al porcentaje.
+ */
+export function computeRowFilledCols(
+  pct: number,
+  rows: number,
+  cols: number,
+  slantSpan: number
+): number[] {
+  const clamped = clampPercentage(pct);
+  if (clamped === 0) return Array(rows).fill(0);
+  if (clamped === 100) return Array(rows).fill(cols);
+
+  const base = (clamped / 100) * cols;
+  if (rows <= 1) return [Math.round(base)];
+
+  return Array.from({ length: rows }, (_, row) => {
+    const offset = (0.5 - row / (rows - 1)) * slantSpan;
+    return Math.min(cols, Math.max(0, Math.round(base + offset)));
+  });
+}
+
+/**
  * Garantiza contraste vibrante sobre fondo #000000 (inspirado en logos.ts de yearin.ai).
  */
 export function ensureVibrantOnBlack(hex: string): string {

@@ -3,7 +3,9 @@ import './skills.css';
 
 import {
   SENIORITY_TIERS,
+  buildTechGradientColor,
   clampPercentage,
+  computeRowFilledCols,
   ensureVibrantOnBlack,
   interpolateSpectrumColor,
   resolveOverallSummary,
@@ -12,25 +14,30 @@ import {
 import { SKILLS_DATA } from './skills.data';
 import type { SkillItem, SkillsConfig } from './types';
 
-const GRID_ROWS = 8;
+const OVERALL_GRID_ROWS = 8;
+const OVERALL_SLANT_SPAN = 4;
+const SKILL_GRID_ROWS = 3;
+const SKILL_SLANT_SPAN = 2;
 const GRID_COLS = 52;
 
-function renderOverallGrid(pct: number): string {
-  const totalBlocks = GRID_ROWS * GRID_COLS;
-  const filledBlocks = Math.round((clampPercentage(pct) / 100) * totalBlocks);
-  const lastFilledCol = filledBlocks > 0 ? Math.floor((filledBlocks - 1) / GRID_ROWS) : 0;
+function renderBlockGrid(
+  pct: number,
+  rows: number,
+  slantSpan: number,
+  colorForCell: (col: number, rowLastCol: number) => string
+): string {
+  const rowCounts = computeRowFilledCols(pct, rows, GRID_COLS, slantSpan);
 
   const cells: string[] = [];
   for (let col = 0; col < GRID_COLS; col++) {
-    const t = lastFilledCol > 0 ? col / lastFilledCol : 1;
-    const colColor = interpolateSpectrumColor(t);
-
-    for (let row = 0; row < GRID_ROWS; row++) {
-      const index = col * GRID_ROWS + row;
-      const isFilled = index < filledBlocks;
-      if (isFilled) {
+    for (let row = 0; row < rows; row++) {
+      const filledInRow = rowCounts[row];
+      if (col < filledInRow) {
+        const rowLastCol = filledInRow - 1;
+        const cellColor = colorForCell(col, rowLastCol);
+        const edgeClass = col === rowLastCol ? ' is-edge' : '';
         cells.push(
-          `<span class="grid-cell is-filled" style="--cell-color:${colColor};--col:${col}"></span>`
+          `<span class="grid-cell is-filled${edgeClass}" style="--cell-color:${cellColor};--col:${col}"></span>`
         );
       } else {
         cells.push('<span class="grid-cell"></span>');
@@ -39,6 +46,13 @@ function renderOverallGrid(pct: number): string {
   }
 
   return cells.join('');
+}
+
+function renderOverallGrid(pct: number): string {
+  return renderBlockGrid(pct, OVERALL_GRID_ROWS, OVERALL_SLANT_SPAN, (col, rowLastCol) => {
+    const t = rowLastCol > 0 ? col / rowLastCol : 1;
+    return interpolateSpectrumColor(t);
+  });
 }
 
 function escapeHtml(value: string): string {
@@ -64,16 +78,21 @@ function renderSkillRow(skill: SkillItem): string {
         <small class="tech-tier">${escapeHtml(tier)}</small>
       </span>
       <span class="v">${pct}%</span>
-      <span
-        class="track"
+      <div
+        class="spectrum-scroll row-grid-wrap"
         role="progressbar"
         aria-label="${safeName}: ${pct}% (${escapeHtml(tier)})"
         aria-valuenow="${pct}"
         aria-valuemin="0"
         aria-valuemax="100"
       >
-        <i class="track-fill" style="--target-width:${pct}%;--tech-color:${barColor}"></i>
-      </span>
+        <div class="spectrum-grid" style="--grid-rows:${SKILL_GRID_ROWS}" aria-hidden="true">
+          ${renderBlockGrid(pct, SKILL_GRID_ROWS, SKILL_SLANT_SPAN, (col, rowLastCol) => {
+            const t = rowLastCol > 0 ? col / rowLastCol : 1;
+            return buildTechGradientColor(barColor, t);
+          })}
+        </div>
+      </div>
     </div>
   `;
 }
