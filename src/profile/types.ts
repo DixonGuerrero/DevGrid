@@ -3,6 +3,8 @@ import type { SeniorityTier } from '../skills/types';
 export interface RawProfileSkill {
   name: string;
   level: number;
+  /** Detalle opcional mostrado en modo local (ej. '37 commits · 3 repos') */
+  detail?: string;
 }
 
 export interface UserProfileData {

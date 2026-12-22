@@ -181,6 +181,7 @@ export function resolveSkillItem(
       return {
         ...bundled,
         level,
+        ...(raw.detail ? { detail: raw.detail } : {}),
       };
     }
 
@@ -199,6 +200,7 @@ export function resolveSkillItem(
       iconUrl,
       invertOnDark: lookup.invertOnDark,
       fallbackIconUrl,
+      ...(raw.detail ? { detail: raw.detail } : {}),
     };
   }
 
@@ -214,6 +216,7 @@ export function resolveSkillItem(
     lightColor: color,
     iconUrl: mono,
     fallbackIconUrl: mono,
+    ...(raw.detail ? { detail: raw.detail } : {}),
   };
 }
 

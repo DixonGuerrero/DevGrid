@@ -76,6 +76,7 @@ describe('Fase 1: infraestructura y build del CLI', () => {
     assert.match(outHelp, /--dir/);
     assert.match(outHelp, /--depth/);
     assert.match(outHelp, /--author/);
+    assert.match(outHelp, /--year/);
     assert.match(outHelp, /--port/);
     assert.match(outHelp, /--no-open/);
     assert.match(outHelp, /--yes/);
@@ -144,6 +145,23 @@ describe('Fase 1: infraestructura y build del CLI', () => {
       assert.equal(payload.profile.skills.some((s) => s.name === 'Python'), false);
       assert.equal(payload.activityByYear['2026'].total, 1);
       assert.equal(payload.activityByYear.last.contributions.length, 365);
+
+      const rawYear2025 = execFileSync(
+        cliPath,
+        ['--dir', workspace, '--depth', '1', '--author', 'tester@devgrid.local', '--year', '2025', '--json'],
+        { encoding: 'utf8', env: gitEnv }
+      );
+      const payload2025 = JSON.parse(rawYear2025) as LocalDevGridPayload;
+      assert.equal(payload2025.activityByYear['2025'].total, 0);
+      assert.equal(payload2025.profile.skills.length, 0);
+      assert.match(payload2025.profile.subtitle, /· 2025$/);
+
+      assert.throws(() => {
+        execFileSync(cliPath, ['--dir', workspace, '--year', '26', '--json'], {
+          env: gitEnv,
+          stdio: 'pipe',
+        });
+      });
     } finally {
       rmSync(workspace, { recursive: true, force: true });
     }

@@ -23,6 +23,8 @@ interface InjectedLocalPayload {
   repoCount: number;
   firstCommitDate: string | null;
   displayName: string;
+  overallLevel?: number;
+  yearFilter?: number;
   profile: UserProfileData;
   activityByYear: Record<string, ContributionsResponse>;
 }
@@ -65,6 +67,12 @@ function readInjectedLocalPayload(): InjectedLocalPayload | null {
           typeof parsed.displayName === 'string' && parsed.displayName.trim()
             ? parsed.displayName.trim()
             : parsed.profile.user || 'Local',
+        ...(typeof parsed.overallLevel === 'number'
+          ? { overallLevel: parsed.overallLevel }
+          : {}),
+        ...(typeof parsed.yearFilter === 'number'
+          ? { yearFilter: parsed.yearFilter }
+          : {}),
         profile: parsed.profile,
         activityByYear: parsed.activityByYear,
       };
@@ -363,13 +371,38 @@ function init(): void {
 
   const renderActiveStack = () => {
     if (!stackSection || sectionMode === 'github') return;
+    if (localPayload) {
+      const base = resolveProfileToSkillsConfig(activeProfile, {
+        iconBaseUrl: './icons',
+      });
+      const count = base.skills.length;
+      const scope = localPayload.yearFilter ?? 'últimos 24m';
+      mountStackSection(stackSection, reveal, {
+        ...base,
+        titlePrefix: 'Recap',
+        titleAccent: 'Stack.',
+        sectionTitle: 'Uso por tecnología',
+        sectionMeta: `${count} ${count === 1 ? 'tecnología' : 'tecnologías'} · ${scope}`,
+        ...(typeof localPayload.overallLevel === 'number' ||
+        localPayload.profile.overallTier
+          ? {
+              manualOverall: {
+                ...(localPayload.profile.overallTier
+                  ? { tier: localPayload.profile.overallTier }
+                  : {}),
+                ...(typeof localPayload.overallLevel === 'number'
+                  ? { level: localPayload.overallLevel }
+                  : {}),
+              },
+            }
+          : {}),
+      });
+      return;
+    }
     const config =
-      !isLocalCli && profileSource === 'default'
+      profileSource === 'default'
         ? SKILLS_DATA
-        : resolveProfileToSkillsConfig(
-            activeProfile,
-            isLocalCli ? { iconBaseUrl: './icons' } : undefined
-          );
+        : resolveProfileToSkillsConfig(activeProfile);
     mountStackSection(stackSection, reveal, config);
   };
 

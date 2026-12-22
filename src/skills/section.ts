@@ -32,7 +32,7 @@ function renderSkillIcon(skill: SkillItem, safeName: string): string {
 
 function renderSkillRow(skill: SkillItem): string {
   const pct = clampPercentage(skill.level);
-  const tier = resolveSeniorityTier(pct);
+  const metaLabel = skill.detail ?? resolveSeniorityTier(pct);
   const darkColor = ensureVibrantOnBlack(skill.color);
   const lightColor = skill.lightColor ?? skill.color;
   const safeName = escapeHtml(skill.name);
@@ -42,13 +42,13 @@ function renderSkillRow(skill: SkillItem): string {
       <span class="name">
         ${renderSkillIcon(skill, safeName)}
         <span class="tech-title">${safeName}</span>
-        <small class="tech-tier">${escapeHtml(tier)}</small>
+        <small class="tech-tier">${escapeHtml(metaLabel)}</small>
       </span>
       <span class="v">${pct}%</span>
       <div
         class="spectrum-scroll row-grid-wrap"
         role="progressbar"
-        aria-label="${safeName}: ${pct}% (${escapeHtml(tier)})"
+        aria-label="${safeName}: ${pct}% (${escapeHtml(metaLabel)})"
         aria-valuenow="${pct}"
         aria-valuemin="0"
         aria-valuemax="100"
@@ -116,8 +116,8 @@ function buildStackMarkup(config: SkillsConfig): string {
 
     <div class="sec" aria-label="Conocimientos por tecnología">
       <h2 class="sec-head" data-reveal>
-        <span>Tecnologías</span>
-        <em>${sortedSkills.length} tecnologías</em>
+        <span>${escapeHtml(config.sectionTitle ?? 'Tecnologías')}</span>
+        <em>${escapeHtml(config.sectionMeta ?? `${sortedSkills.length} tecnologías`)}</em>
       </h2>
       <div class="rows">
         ${sortedSkills.map(renderSkillRow).join('')}

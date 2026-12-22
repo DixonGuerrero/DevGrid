@@ -20,6 +20,7 @@ Opciones:
   --dir <ruta>       Directorio raíz donde buscar repos .git (default: cwd)
   --depth <n>        Profundidad máxima de búsqueda (default: 3)
   --author <email>   Correo de autor adicional (repetible)
+  --year <YYYY|all>  Filtra el análisis a un año específico (default: últimos 24m)
   --port <n>         Puerto local en 127.0.0.1 (default: ${DEFAULT_PORT})
   --no-open          No abrir el navegador automáticamente
   -y, --yes          Seleccionar todos los repos sin preguntar
@@ -37,6 +38,20 @@ function parsePort(raw: string | undefined): number {
   return parsed;
 }
 
+function parseYear(raw: string | undefined): number | undefined {
+  if (raw === undefined) return undefined;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'all') return undefined;
+  if (!/^\d{4}$/.test(normalized)) {
+    throw new Error(`Año inválido: "${raw}". Usa un año de 4 dígitos (ej. 2026) o "all".`);
+  }
+  const year = Number.parseInt(normalized, 10);
+  if (year < 1970 || year > 2100) {
+    throw new Error(`Año inválido: "${raw}". Debe estar entre 1970 y 2100.`);
+  }
+  return year;
+}
+
 async function run(): Promise<void> {
   const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -44,6 +59,7 @@ async function run(): Promise<void> {
       dir: { type: 'string' },
       depth: { type: 'string' },
       author: { type: 'string', multiple: true },
+      year: { type: 'string' },
       port: { type: 'string' },
       'no-open': { type: 'boolean', default: false },
       yes: { type: 'boolean', short: 'y', default: false },
@@ -72,16 +88,17 @@ async function run(): Promise<void> {
     ? values.author.filter((a): a is string => typeof a === 'string')
     : [];
 
-  // Validar --port antes de escanear para fallar rápido ante argumentos inválidos
+  // Validar --port y --year antes de escanear para fallar rápido ante argumentos inválidos
   const port = values.json
     ? DEFAULT_PORT
     : parsePort(typeof values.port === 'string' ? values.port : undefined);
+  const year = parseYear(typeof values.year === 'string' ? values.year : undefined);
 
   const identity = await readGitIdentity(targetDir, extraAuthors);
   const discoveredRepos = discoverRepos(targetDir, maxDepth);
 
   if (values.json) {
-    const scan = await scanRepositories(discoveredRepos, { authors: identity.emails });
+    const scan = await scanRepositories(discoveredRepos, { authors: identity.emails, year });
     const payload = buildLocalPayload(scan, identity.name);
     console.log(JSON.stringify(payload, null, 2));
     return;
@@ -113,6 +130,7 @@ async function run(): Promise<void> {
   try {
     scan = await scanRepositories(selectedRepos, {
       authors: identity.emails,
+      year,
       onProgress: (current, total) => {
         spinner.update(`Analizando historial local (repo ${current}/${total})...`);
       },
@@ -135,13 +153,6 @@ async function run(): Promise<void> {
     },
   });
 
-  console.log(`Abierto en: ${handle.url}`);
-  console.log('Pulsa Ctrl+C para detener el servidor.');
-
-  if (!values['no-open']) {
-    openBrowser(handle.url);
-  }
-
   let shuttingDown = false;
   const shutdown = () => {
     if (shuttingDown) return;
@@ -153,6 +164,13 @@ async function run(): Promise<void> {
 
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
+
+  console.log(`Abierto en: ${handle.url}`);
+  console.log('Pulsa Ctrl+C para detener el servidor.');
+
+  if (!values['no-open']) {
+    openBrowser(handle.url);
+  }
 }
 
 run().catch((err) => {

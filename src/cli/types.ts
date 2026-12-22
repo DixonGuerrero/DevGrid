@@ -9,6 +9,8 @@ export interface LocalDevGridPayload {
   repoCount: number;
   firstCommitDate: string | null;
   displayName: string;
+  overallLevel?: number;
+  yearFilter?: number;
   profile: UserProfileData;
   activityByYear: Record<string, ContributionsResponse>;
 }

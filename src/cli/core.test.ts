@@ -369,6 +369,59 @@ describe('Fase 2: scan.ts (parser, filtros, evidencia y calendario)', () => {
     assert.equal(legacyOnly.techSignals.has('Python'), true);
   });
 
+  it('filtra por año específico y diferencia pesos entre core y tooling de manifiestos', () => {
+    const now = new Date(2026, 11, 22);
+    const inputs = [
+      {
+        repoId: 'r1',
+        manifest: emptyManifest({
+          hasPom: true,
+          pomOrGradle: '<artifactId>spring-boot-starter-web</artifactId>',
+        }),
+        commits: [
+          {
+            hash: 'c-2025',
+            date: '2025-04-10',
+            email: 'dev@example.com',
+            files: [{ path: 'src/main/java/App.java', added: 200, deleted: 0, isBinary: false }],
+          },
+          {
+            hash: 'c-2026-1',
+            date: '2026-08-01',
+            email: 'dev@example.com',
+            files: [{ path: 'src/main/java/Service.java', added: 300, deleted: 20, isBinary: false }],
+          },
+          {
+            hash: 'c-2026-2',
+            date: '2026-09-01',
+            email: 'dev@example.com',
+            files: [{ path: 'src/main/java/Repo.java', added: 250, deleted: 10, isBinary: false }],
+          },
+        ],
+      },
+    ];
+
+    const only2026 = aggregateRepoLogs(inputs, { now, year: 2026 });
+    assert.equal(only2026.yearFilter, 2026);
+    assert.equal(only2026.totalCommits, 2);
+    assert.equal(only2026.firstCommitDate, '2026-08-01');
+    assert.equal(only2026.activeMonthsCount, 2);
+    assert.equal('2025' in only2026.activityByYear, false);
+    assert.equal(only2026.activityByYear['2026'].total, 2);
+
+    const spring = only2026.techSignals.get('Spring Boot');
+    const maven = only2026.techSignals.get('Maven');
+    assert.ok(spring && maven);
+    assert.ok(spring.commits > maven.commits || spring.lines > maven.lines);
+
+    const payload = buildLocalPayload(only2026, 'Dixon', now);
+    assert.match(payload.profile.subtitle, /· 2026$/);
+
+    const emptyYear = aggregateRepoLogs(inputs, { now, year: 2022 });
+    assert.equal(emptyYear.totalCommits, 0);
+    assert.equal(emptyYear.activityByYear['2022'].total, 0);
+  });
+
   it('readManifestSnapshot lee manifiestos reales y tolera package.json corrupto', () => {
     const root = mkdtempSync(join(tmpdir(), 'devgrid-manifest-'));
     try {
@@ -535,9 +588,14 @@ describe('Fase 2: score.ts (calibración por experiencia y escala logarítmica)'
     assert.equal(payload.mode, 'local-cli');
     assert.equal(payload.displayName, 'Dixon Guerrero');
     assert.equal(payload.firstCommitDate, '2025-06-15');
-    assert.ok(payload.profile.skills.length >= 3);
+    assert.ok(typeof payload.overallLevel === 'number' && payload.overallLevel > 0);
+    assert.ok(payload.profile.overallTier);
+    assert.ok(payload.profile.skills.length >= 2);
     assert.ok(payload.profile.skills.some((s) => s.name === 'TypeScript'));
-    assert.ok(payload.profile.skills.some((s) => s.name === 'Git'));
+    assert.equal(payload.profile.skills.some((s) => s.name === 'Git'), false);
+    assert.ok(payload.profile.skills.every((s) => typeof s.detail === 'string' && /commit/.test(s.detail)));
+    const shareSum = payload.profile.skills.reduce((acc, s) => acc + s.level, 0);
+    assert.ok(shareSum >= 98 && shareSum <= 102, `suma de cuota fuera de rango: ${shareSum}`);
     for (let i = 1; i < payload.profile.skills.length; i++) {
       assert.ok(payload.profile.skills[i - 1].level >= payload.profile.skills[i].level);
     }
@@ -546,6 +604,11 @@ describe('Fase 2: score.ts (calibración por experiencia y escala logarítmica)'
   it('limita el resultado a 14 skills, devuelve 0 sin commits y formatea subtítulos singular/plural/vacío', () => {
     const now = new Date(2026, 11, 22);
     assert.equal(inferExperienceCeiling('not-a-date', now), 48);
+    // Primer commit antiguo (2023 -> 82), pero pocos meses activos reales (<6 -> 50, 6..11 -> 65)
+    assert.equal(inferExperienceCeiling('2023-03-01', now, 4), 50);
+    assert.equal(inferExperienceCeiling('2023-03-01', now, 6), 65);
+    assert.equal(inferExperienceCeiling('2020-01-01', now, 28), 95);
+    assert.equal(inferExperienceCeiling('2026-06-01', now, 24), 48); // nunca supera el techo por fecha
     assert.equal(
       scoreTechnology(
         {
@@ -560,6 +623,20 @@ describe('Fase 2: score.ts (calibración por experiencia y escala logarítmica)'
       ),
       0
     );
+
+    // 1 commit reciente con techo alto no debe dispararse a nivel Mid (>= 35)
+    const singleCommitScore = scoreTechnology(
+      {
+        name: 'GitHub',
+        commits: 1,
+        lines: 40,
+        activeMonths: new Set(['2026-12']),
+        repos: new Set(['r1']),
+        recentCommits: 1,
+      },
+      82
+    );
+    assert.ok(singleCommitScore <= 25, `1 commit reciente demasiado inflado: ${singleCommitScore}`);
 
     const manySignals = new Map(
       Array.from({ length: 18 }, (_, idx) => [

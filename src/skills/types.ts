@@ -17,6 +17,8 @@ export interface SkillItem {
   invertOnDark?: boolean;
   /** Monograma SVG de respaldo si falla la carga de un icono externo */
   fallbackIconUrl?: string;
+  /** Etiqueta de detalle opcional que reemplaza el tier (ej. '37 commits · 3 repos') */
+  detail?: string;
 }
 
 export interface SkillsConfig {
@@ -24,6 +26,10 @@ export interface SkillsConfig {
   titlePrefix: string;
   titleAccent: string;
   subtitle: string;
+  /** Título opcional de la lista de tecnologías */
+  sectionTitle?: string;
+  /** Meta opcional a la derecha del título de la lista */
+  sectionMeta?: string;
   /** Opcional: fuerza el nivel general en lugar de calcular el promedio */
   manualOverall?: {
     tier?: SeniorityTier;

@@ -123,15 +123,36 @@ export interface ScanResult {
   activeRepoCount: number;
   totalCommits: number;
   firstCommitDate: string | null;
+  activeMonthsCount?: number;
+  yearFilter?: number;
   techSignals: Map<string, TechSignal>;
   activityByYear: Record<string, ContributionsResponse>;
+}
+
+export interface AggregateOptions {
+  now?: Date;
+  year?: number;
 }
 
 export interface ScanOptions {
   authors: readonly string[];
   now?: Date;
+  year?: number;
   onProgress?: (index: number, total: number, repoName: string) => void;
 }
+
+const TOOLING_MANIFEST_TECHS = new Set([
+  'Maven',
+  'Gradle',
+  'Vite',
+  'Webpack',
+  'Tailwind CSS',
+  'Node.js',
+  'Jest',
+  'Vitest',
+  'Playwright',
+  'Cypress',
+]);
 
 export function escapeGitAuthorRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -662,8 +683,13 @@ export interface RepoLogInput {
  */
 export function aggregateRepoLogs(
   repoInputs: readonly RepoLogInput[],
-  now = new Date()
+  nowOrOptions: Date | AggregateOptions = new Date()
 ): ScanResult {
+  const now = nowOrOptions instanceof Date ? nowOrOptions : (nowOrOptions.now ?? new Date());
+  const yearFilter = nowOrOptions instanceof Date ? undefined : nowOrOptions.year;
+  const yearStart = yearFilter !== undefined ? `${yearFilter}-01-01` : null;
+  const yearEnd = yearFilter !== undefined ? `${yearFilter}-12-31` : null;
+
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const cutoff24mDate = new Date(today);
   cutoff24mDate.setMonth(cutoff24mDate.getMonth() - 24);
@@ -675,6 +701,7 @@ export function aggregateRepoLogs(
 
   const seenHashes = new Set<string>();
   const dailyCounts = new Map<string, number>();
+  const allActiveMonths = new Set<string>();
   let firstCommitDate: string | null = null;
   let totalCommits = 0;
   let activeRepoCount = 0;
@@ -691,11 +718,15 @@ export function aggregateRepoLogs(
     const uniqueRepoCommits: ParsedCommit[] = [];
 
     for (const commit of input.commits) {
+      if (yearStart && yearEnd && (commit.date < yearStart || commit.date > yearEnd)) {
+        continue;
+      }
       if (seenHashes.has(commit.hash)) continue;
       seenHashes.add(commit.hash);
       uniqueRepoCommits.push(commit);
 
       totalCommits++;
+      allActiveMonths.add(commit.date.slice(0, 7));
       dailyCounts.set(commit.date, (dailyCounts.get(commit.date) ?? 0) + 1);
       if (!firstCommitDate || commit.date < firstCommitDate) {
         firstCommitDate = commit.date;
@@ -712,12 +743,13 @@ export function aggregateRepoLogs(
     }
   }
 
-  // Si hay commits en los últimos 24 meses, prioriza esa ventana para el stack;
-  // si el historial es más antiguo, usa todos los commits para no dejar el stack vacío.
-  const hasRecentWindow = retainedRepos.some((r) =>
-    r.commits.some((c) => c.date >= cutoff24m)
-  );
-  const stackWindowStart = hasRecentWindow ? cutoff24m : '0000-01-01';
+  // Con --year se analizan todos los commits de ese año;
+  // sin filtro se prioriza la ventana de 24 meses (con fallback al historial completo si todo es antiguo).
+  const hasRecentWindow =
+    yearFilter === undefined &&
+    retainedRepos.some((r) => r.commits.some((c) => c.date >= cutoff24m));
+  const stackWindowStart =
+    yearFilter !== undefined ? yearStart! : hasRecentWindow ? cutoff24m : '0000-01-01';
 
   const techSignals = new Map<string, TechSignal>();
 
@@ -777,19 +809,40 @@ export function aggregateRepoLogs(
       if (isRecent) gitSig.recentCommits++;
     }
 
-    // Frameworks / BD / infra: solo si hay evidencia real en los archivos tocados del repo
+    // Frameworks / BD / infra: solo si hay evidencia real en los archivos tocados del repo.
+    // Herramientas/tooling (Maven, Vite, Node.js, Tailwind, etc.) reciben menor peso que el core.
     const evidenced = detectEvidencedTechs(repo.manifest, repoTouchedPaths);
     for (const tech of evidenced) {
       // Evitar doble conteo si ya fue contabilizada por extensión directa en este repo
       if (techSignals.get(tech)?.repos.has(repo.repoId)) {
         continue;
       }
+      const isTooling = TOOLING_MANIFEST_TECHS.has(tech);
+      const commitWeight = isTooling ? 0.25 : 0.5;
+      const lineWeight = isTooling ? 0.15 : 0.35;
       const sig = ensureSignal(techSignals, tech);
-      sig.commits += Math.max(1, Math.round(windowCommits.length * 0.65));
-      sig.lines += Math.round(repoCappedLinesTotal * 0.45);
+      sig.commits += Math.max(1, Math.round(windowCommits.length * commitWeight));
+      sig.lines += Math.round(repoCappedLinesTotal * lineWeight);
       for (const m of repoActiveMonths) sig.activeMonths.add(m);
       sig.repos.add(repo.repoId);
-      sig.recentCommits += Math.round(repoRecentCommits * 0.65);
+      sig.recentCommits += Math.round(repoRecentCommits * commitWeight);
+    }
+  }
+
+  const activityByYear = buildActivityByYear(dailyCounts, today);
+  if (yearFilter !== undefined) {
+    const yearKey = String(yearFilter);
+    if (!(yearKey in activityByYear)) {
+      const start = new Date(yearFilter, 0, 1);
+      const end = new Date(yearFilter, 11, 31);
+      const emptyYearDays: Array<{ date: string; count: number }> = [];
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        emptyYearDays.push({ date: formatDateLocal(d), count: 0 });
+      }
+      activityByYear[yearKey] = {
+        contributions: assignQuartileLevels(emptyYearDays),
+        total: 0,
+      };
     }
   }
 
@@ -798,8 +851,10 @@ export function aggregateRepoLogs(
     activeRepoCount,
     totalCommits,
     firstCommitDate,
+    activeMonthsCount: allActiveMonths.size,
+    ...(yearFilter !== undefined ? { yearFilter } : {}),
     techSignals,
-    activityByYear: buildActivityByYear(dailyCounts, today),
+    activityByYear,
   };
 }
 
@@ -825,5 +880,5 @@ export async function scanRepositories(
     });
   }
 
-  return aggregateRepoLogs(inputs, options.now);
+  return aggregateRepoLogs(inputs, { now: options.now, year: options.year });
 }
