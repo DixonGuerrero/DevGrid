@@ -5,10 +5,14 @@ export interface SkillItem {
   name: string;
   /** Porcentaje de dominio entre 0 y 100 */
   level: number;
-  /** Color vibrante oficial de la tecnología (#RRGGBB) */
+  /** Color vibrante oficial de la tecnología en Dark Mode (#RRGGBB) */
   color: string;
-  /** URL o Data URI del icono SVG oficial */
+  /** Color opcional adaptado para contraste en Light Mode (#RRGGBB) */
+  lightColor?: string;
+  /** URL o Data URI del icono SVG oficial (Dark Mode / por defecto) */
   iconUrl: string;
+  /** Icono opcional para Light Mode cuando el SVG en Dark fue aclarado (ej. AWS) */
+  lightIconUrl?: string;
 }
 
 export interface SkillsConfig {
