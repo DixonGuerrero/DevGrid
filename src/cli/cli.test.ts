@@ -78,6 +78,7 @@ describe('Fase 1: infraestructura y build del CLI', () => {
     assert.match(outHelp, /--author/);
     assert.match(outHelp, /--port/);
     assert.match(outHelp, /--no-open/);
+    assert.match(outHelp, /--yes/);
     assert.match(outHelp, /--json/);
 
     const outShortHelp = execFileSync(cliPath, ['-h'], { encoding: 'utf8' });

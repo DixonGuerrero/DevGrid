@@ -4,6 +4,7 @@ import { discoverRepos, readGitIdentity } from './discover';
 import { scanRepositories } from './scan';
 import { buildLocalPayload } from './score';
 import { DEFAULT_PORT, openBrowser, startLocalServer } from './server';
+import { createSpinner, printPrivacyNotice, promptRepoChecklist } from './ui';
 
 declare const DEVGRID_VERSION: string;
 
@@ -21,6 +22,7 @@ Opciones:
   --author <email>   Correo de autor adicional (repetible)
   --port <n>         Puerto local en 127.0.0.1 (default: ${DEFAULT_PORT})
   --no-open          No abrir el navegador automáticamente
+  -y, --yes          Seleccionar todos los repos sin preguntar
   --json             Imprime el JSON agregado por stdout y sale sin servidor
   -v, --version      Muestra la versión
   -h, --help         Muestra esta ayuda`);
@@ -44,6 +46,7 @@ async function run(): Promise<void> {
       author: { type: 'string', multiple: true },
       port: { type: 'string' },
       'no-open': { type: 'boolean', default: false },
+      yes: { type: 'boolean', short: 'y', default: false },
       json: { type: 'boolean', default: false },
       version: { type: 'boolean', short: 'v', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -69,17 +72,61 @@ async function run(): Promise<void> {
     ? values.author.filter((a): a is string => typeof a === 'string')
     : [];
 
+  // Validar --port antes de escanear para fallar rápido ante argumentos inválidos
+  const port = values.json
+    ? DEFAULT_PORT
+    : parsePort(typeof values.port === 'string' ? values.port : undefined);
+
   const identity = await readGitIdentity(targetDir, extraAuthors);
-  const repos = discoverRepos(targetDir, maxDepth);
-  const scan = await scanRepositories(repos, { authors: identity.emails });
-  const payload = buildLocalPayload(scan, identity.name);
+  const discoveredRepos = discoverRepos(targetDir, maxDepth);
 
   if (values.json) {
+    const scan = await scanRepositories(discoveredRepos, { authors: identity.emails });
+    const payload = buildLocalPayload(scan, identity.name);
     console.log(JSON.stringify(payload, null, 2));
     return;
   }
 
-  const port = parsePort(typeof values.port === 'string' ? values.port : undefined);
+  printPrivacyNotice(version);
+
+  if (discoveredRepos.length === 0) {
+    console.log(`No se encontraron repositorios Git en ${targetDir}.`);
+    return;
+  }
+
+  const selectedRepos = await promptRepoChecklist(discoveredRepos, {
+    yes: Boolean(values.yes),
+  });
+
+  if (selectedRepos === null) {
+    console.log('Operación cancelada.');
+    return;
+  }
+
+  if (selectedRepos.length === 0) {
+    console.log('No se seleccionó ningún repositorio.');
+    return;
+  }
+
+  const spinner = createSpinner(`Analizando repositorios (0/${selectedRepos.length})...`);
+  let scan;
+  try {
+    scan = await scanRepositories(selectedRepos, {
+      authors: identity.emails,
+      onProgress: (current, total) => {
+        spinner.update(`Analizando historial local (repo ${current}/${total})...`);
+      },
+    });
+  } catch (err) {
+    spinner.stop();
+    throw err;
+  }
+
+  const payload = buildLocalPayload(scan, identity.name);
+  const repoLabel =
+    payload.repoCount === 1 ? '1 repo analizado' : `${payload.repoCount} repos analizados`;
+  spinner.succeed(`Análisis local listo (${repoLabel}, ${scan.totalCommits} commits).`);
+
   const handle = await startLocalServer({
     payload,
     port,
@@ -88,9 +135,6 @@ async function run(): Promise<void> {
     },
   });
 
-  const repoLabel =
-    payload.repoCount === 1 ? '1 repo analizado' : `${payload.repoCount} repos analizados`;
-  console.log(`devgrid v${version} — 100% local (${repoLabel})`);
   console.log(`Abierto en: ${handle.url}`);
   console.log('Pulsa Ctrl+C para detener el servidor.');
 
