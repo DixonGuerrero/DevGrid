@@ -36,9 +36,15 @@ export interface GitHubSectionOptions {
   isEmbed: boolean;
   sectionParam: string | null;
   getThemeName: () => 'light' | 'dark';
+  getShareParam?: () => string | null;
   onSyncUrl: (patch: { user: string; year: string }) => void;
   showToast: (msg: string) => void;
   reveal: RevealController;
+}
+
+export interface GitHubSectionController {
+  setUser: (username: string) => void;
+  getState: () => GitHubState;
 }
 
 function buildSectionMarkup(username: string): string {
@@ -205,7 +211,7 @@ function buildSectionMarkup(username: string): string {
 export function initGitHubSection(
   container: HTMLElement,
   options: GitHubSectionOptions
-): void {
+): GitHubSectionController {
   const state: GitHubState = {
     username: options.initialUser,
     year: options.initialYear,
@@ -598,7 +604,16 @@ export function initGitHubSection(
       params.set('year', state.year);
     }
     params.set('theme', options.getThemeName());
-    params.set('section', options.sectionParam ?? 'github');
+
+    const shareParam = options.getShareParam?.();
+    if (shareParam && options.sectionParam !== 'github') {
+      params.set('p', shareParam);
+    }
+    if (options.sectionParam) {
+      params.set('section', options.sectionParam);
+    } else if (!shareParam) {
+      params.set('section', 'github');
+    }
     params.set('embed', '1');
 
     const safeTitleUser = state.username.replace(/"/g, '&quot;');
@@ -681,4 +696,18 @@ export function initGitHubSection(
   // Inicialización y carga inmediata en segundo plano
   populateYearSelect();
   void loadGitHubActivity();
+
+  return {
+    setUser(username: string) {
+      const clean = username.trim();
+      if (!clean || clean === state.username) return;
+      state.username = clean;
+      usernameInput.value = clean;
+      options.onSyncUrl({ user: state.username, year: state.year });
+      void loadGitHubActivity();
+    },
+    getState() {
+      return { ...state };
+    },
+  };
 }

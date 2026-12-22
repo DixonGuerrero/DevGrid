@@ -18,6 +18,21 @@
         <a class="nav-link" href="#githubSection">GitHub</a>
 
         <button
+          id="profileModalBtn"
+          type="button"
+          class="ui-btn ui-pill-btn pm-trigger-btn"
+          title="Crea o actualiza tu perfil DevGrid con IA"
+        >
+          <svg class="px-icon pm-trigger-sparkle" width="13" height="13" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="#a855f7" d="M7 1h2v3H7zM7 12h2v3H7zM1 7h3v2H1zM12 7h3v2h-3z"/>
+            <path fill="#00e5ff" d="M6 4h4v2H6zM6 10h4v2H6zM4 6h2v4H4zM10 6h2v4h-2z"/>
+            <path fill="currentColor" d="M6 6h4v4H6z"/>
+          </svg>
+          <span id="profileModalDot" class="pm-active-dot is-hidden" hidden aria-hidden="true"></span>
+          <span id="profileModalBtnLabel">Crear el mío</span>
+        </button>
+
+        <button
           id="themeToggleBtn"
           type="button"
           title="Cambiar tema oscuro/claro"
@@ -38,6 +53,14 @@
     </header>
 
     <main class="container">
+      <div id="sharedProfileBanner" class="shared-banner is-hidden" hidden data-hide-in-embed role="status">
+        <span id="sharedProfileText">Viendo un perfil compartido</span>
+        <div class="shared-banner-actions">
+          <button id="sharedCreateBtn" type="button" class="ui-btn ui-pill-btn">Crear el mío</button>
+          <button id="sharedBackBtn" type="button" class="ui-btn ui-pill-btn">Ver demo</button>
+        </div>
+      </div>
+
       <section id="stackSection" class="page-section" aria-label="Tech Stack y nivel de seniority"></section>
       <section id="githubSection" class="page-section" aria-label="Actividad y regularidad en GitHub"></section>
     </main>
@@ -60,6 +83,9 @@
       </svg>
       <span id="toastMessage">Código HTML copiado al portapapeles</span>
     </div>
+
+    <!-- Modal nativo para crear/actualizar perfil con IA -->
+    <dialog id="profileModal" class="profile-dialog" aria-labelledby="profileModalTitle"></dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

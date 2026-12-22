@@ -16,13 +16,18 @@ import { SKILLS_DATA } from './skills.data';
 import type { SkillItem, SkillsConfig } from './types';
 
 function renderSkillIcon(skill: SkillItem, safeName: string): string {
+  const fallbackAttr = skill.fallbackIconUrl
+    ? ` data-fallback="${escapeHtml(skill.fallbackIconUrl)}"`
+    : '';
+  const invertClass = skill.invertOnDark ? ' logo-invert-dark' : '';
+
   if (skill.lightIconUrl) {
     return `
-      <img class="logo logo-dark" src="${escapeHtml(skill.iconUrl)}" alt="${safeName}" width="20" height="20" loading="lazy" />
-      <img class="logo logo-light" src="${escapeHtml(skill.lightIconUrl)}" alt="${safeName}" width="20" height="20" loading="lazy" />
+      <img class="logo logo-dark" src="${escapeHtml(skill.iconUrl)}"${fallbackAttr} alt="${safeName}" width="20" height="20" loading="lazy" />
+      <img class="logo logo-light" src="${escapeHtml(skill.lightIconUrl)}"${fallbackAttr} alt="${safeName}" width="20" height="20" loading="lazy" />
     `;
   }
-  return `<img class="logo" src="${escapeHtml(skill.iconUrl)}" alt="${safeName}" width="20" height="20" loading="lazy" />`;
+  return `<img class="logo${invertClass}" src="${escapeHtml(skill.iconUrl)}"${fallbackAttr} alt="${safeName}" width="20" height="20" loading="lazy" />`;
 }
 
 function renderSkillRow(skill: SkillItem): string {
@@ -128,6 +133,16 @@ export function mountStackSection(
 ): void {
   const overall = resolveOverallSummary(config);
   container.innerHTML = buildStackMarkup(config);
+
+  // Fallback seguro a monograma SVG si falla algún icono externo de CDN
+  container.querySelectorAll<HTMLImageElement>('img.logo[data-fallback]').forEach((img) => {
+    img.addEventListener('error', () => {
+      const fb = img.dataset.fallback;
+      if (!fb || img.src === fb) return;
+      img.classList.remove('logo-invert-dark');
+      img.src = fb;
+    });
+  });
 
   const overallBlock = container.querySelector<HTMLElement>('#stackOverallBlock');
   const overallScore = container.querySelector<HTMLElement>('#stackOverallScore');
