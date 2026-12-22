@@ -13,6 +13,10 @@ export interface SkillItem {
   iconUrl: string;
   /** Icono opcional para Light Mode cuando el SVG en Dark fue aclarado (ej. AWS) */
   lightIconUrl?: string;
+  /** Invierte logos monocromáticos negros (ej. Next.js, Rust, Express) en Dark Mode */
+  invertOnDark?: boolean;
+  /** Monograma SVG de respaldo si falla la carga de un icono externo */
+  fallbackIconUrl?: string;
 }
 
 export interface SkillsConfig {
