@@ -13,6 +13,7 @@ import {
   detectEvidencedTechs,
   detectLanguageFromPath,
   escapeGitAuthorRegex,
+  filterReposByYear,
   isNoisePath,
   normalizeGitPath,
   parseGitLogOutput,
@@ -522,6 +523,44 @@ describe('Fase 2: integración con repos Git reales (scanRepositories)', () => {
       assert.equal(progress.length, 2);
       assert.deepEqual(progress[0].slice(0, 2), [1, 2]);
       assert.deepEqual(progress[1].slice(0, 2), [2, 2]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('filterReposByYear conserva solo los repos con commits del autor en el año indicado', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'devgrid-filter-year-'));
+    try {
+      const repo2026 = join(root, 'repo-2026');
+      initGitRepo(repo2026, 'Alice', 'alice@example.com');
+      commitFile(repo2026, 'index.ts', 'export const y = 2026;\n', {
+        message: 'feat: 2026',
+        date: '2026-05-10',
+        authorEmail: 'alice@example.com',
+      });
+
+      const repo2025 = join(root, 'repo-2025');
+      initGitRepo(repo2025, 'Alice', 'alice@example.com');
+      commitFile(repo2025, 'old.ts', 'export const y = 2025;\n', {
+        message: 'feat: 2025',
+        date: '2025-12-30',
+        authorEmail: 'alice@example.com',
+      });
+
+      const emptyRepo = join(root, 'repo-empty');
+      initGitRepo(emptyRepo, 'Alice', 'alice@example.com');
+
+      const all = discoverRepos(root, 2);
+      assert.equal(all.length, 3);
+
+      const only2026 = await filterReposByYear(all, ['alice@example.com'], 2026);
+      assert.deepEqual(only2026.map((r) => r.name), ['repo-2026']);
+
+      const only2025 = await filterReposByYear(all, ['alice@example.com'], 2025);
+      assert.deepEqual(only2025.map((r) => r.name), ['repo-2025']);
+
+      const only2024 = await filterReposByYear(all, ['alice@example.com'], 2024);
+      assert.deepEqual(only2024, []);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

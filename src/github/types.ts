@@ -12,6 +12,7 @@ export interface ContributionsResponse {
 export interface LocalActivityData {
   displayName: string;
   repoCount: number;
+  yearFilter?: number;
   activityByYear: Record<string, ContributionsResponse>;
 }
 

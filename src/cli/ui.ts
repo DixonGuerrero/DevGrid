@@ -106,6 +106,7 @@ export function printPrivacyNotice(
 
 export interface ChecklistOptions {
   yes?: boolean;
+  title?: string;
   stdin?: NodeJS.ReadStream;
   stdout?: NodeJS.WriteStream;
   isTTY?: boolean;
@@ -137,8 +138,9 @@ export async function promptRepoChecklist(
       stdout.write(`\x1b[${renderedLines}A\x1b[0J`);
     }
 
+    const heading = options.title ?? 'Repositorios detectados';
     const lines: string[] = [
-      `\x1b[1mRepositorios detectados (${state.selected.size}/${repos.length}):\x1b[0m`,
+      `\x1b[1m${heading} (${state.selected.size}/${repos.length}):\x1b[0m`,
     ];
 
     const half = Math.floor(MAX_VISIBLE_ROWS / 2);

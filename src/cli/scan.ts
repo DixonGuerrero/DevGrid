@@ -858,6 +858,63 @@ export function aggregateRepoLogs(
   };
 }
 
+async function repoHasCommitsInYear(
+  repoPath: string,
+  authors: readonly string[],
+  year: number
+): Promise<boolean> {
+  const args = [
+    '-c',
+    'log.showSignature=false',
+    'log',
+    '--extended-regexp',
+    '--use-mailmap',
+    '--no-merges',
+    '--date=short',
+    '--format=%ad',
+    `--since=${year - 1}-12-30T00:00:00Z`,
+    `--until=${year + 1}-01-02T23:59:59Z`,
+  ];
+
+  for (const author of authors) {
+    const clean = author.trim();
+    if (clean) {
+      args.push(`--author=${escapeGitAuthorRegex(clean)}`);
+    }
+  }
+
+  const start = `${year}-01-01`;
+  const end = `${year}-12-31`;
+
+  try {
+    const { stdout } = await execFileAsync('git', args, {
+      cwd: repoPath,
+      encoding: 'utf8',
+      maxBuffer: 4 * 1024 * 1024,
+      timeout: 15_000,
+    });
+    return stdout
+      .split('\n')
+      .some((line) => {
+        const d = line.trim();
+        return d.length === 10 && d >= start && d <= end;
+      });
+  } catch {
+    return false;
+  }
+}
+
+export async function filterReposByYear(
+  repos: readonly DiscoveredRepo[],
+  authors: readonly string[],
+  year: number
+): Promise<DiscoveredRepo[]> {
+  const matches = await Promise.all(
+    repos.map(async (repo) => ((await repoHasCommitsInYear(repo.path, authors, year)) ? repo : null))
+  );
+  return matches.filter((repo): repo is DiscoveredRepo => repo !== null);
+}
+
 export async function scanRepositories(
   repos: readonly DiscoveredRepo[],
   options: ScanOptions

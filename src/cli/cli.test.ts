@@ -140,11 +140,20 @@ describe('Fase 1: infraestructura y build del CLI', () => {
       const payload = JSON.parse(raw) as LocalDevGridPayload;
       assert.equal(payload.mode, 'local-cli');
       assert.equal(payload.repoCount, 1);
+      assert.equal(payload.yearFilter, new Date().getFullYear());
       assert.equal(payload.firstCommitDate, '2026-11-20');
       assert.ok(payload.profile.skills.some((s) => s.name === 'TypeScript'));
       assert.equal(payload.profile.skills.some((s) => s.name === 'Python'), false);
       assert.equal(payload.activityByYear['2026'].total, 1);
       assert.equal(payload.activityByYear.last.contributions.length, 365);
+
+      const rawAll = execFileSync(
+        cliPath,
+        ['--dir', workspace, '--depth', '1', '--author', 'tester@devgrid.local', '--year', 'all', '--json'],
+        { encoding: 'utf8', env: gitEnv }
+      );
+      const payloadAll = JSON.parse(rawAll) as LocalDevGridPayload;
+      assert.equal(payloadAll.yearFilter, undefined);
 
       const rawYear2025 = execFileSync(
         cliPath,

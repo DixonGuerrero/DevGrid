@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { discoverRepos, readGitIdentity } from './discover';
-import { scanRepositories } from './scan';
+import { filterReposByYear, scanRepositories } from './scan';
 import { buildLocalPayload } from './score';
 import { DEFAULT_PORT, openBrowser, startLocalServer } from './server';
 import { createSpinner, printPrivacyNotice, promptRepoChecklist } from './ui';
@@ -10,7 +10,7 @@ declare const DEVGRID_VERSION: string;
 
 const version = typeof DEVGRID_VERSION !== 'undefined' ? DEVGRID_VERSION : '0.0.0-dev';
 
-function printHelp(): void {
+function printHelp(defaultYear: number): void {
   console.log(`devgrid v${version} — Analiza tu historial Git en local (100% offline)
 
 Uso:
@@ -20,7 +20,7 @@ Opciones:
   --dir <ruta>       Directorio raíz donde buscar repos .git (default: cwd)
   --depth <n>        Profundidad máxima de búsqueda (default: 3)
   --author <email>   Correo de autor adicional (repetible)
-  --year <YYYY|all>  Filtra el análisis a un año específico (default: últimos 24m)
+  --year <YYYY|all>  Filtra repos y análisis a un año (default: ${defaultYear}; "all" para últimos 24m)
   --port <n>         Puerto local en 127.0.0.1 (default: ${DEFAULT_PORT})
   --no-open          No abrir el navegador automáticamente
   -y, --yes          Seleccionar todos los repos sin preguntar
@@ -38,12 +38,12 @@ function parsePort(raw: string | undefined): number {
   return parsed;
 }
 
-function parseYear(raw: string | undefined): number | undefined {
-  if (raw === undefined) return undefined;
+function parseYear(raw: string | undefined, defaultYear: number): number | undefined {
+  if (raw === undefined) return defaultYear;
   const normalized = raw.trim().toLowerCase();
   if (normalized === 'all') return undefined;
   if (!/^\d{4}$/.test(normalized)) {
-    throw new Error(`Año inválido: "${raw}". Usa un año de 4 dígitos (ej. 2026) o "all".`);
+    throw new Error(`Año inválido: "${raw}". Usa un año de 4 dígitos (ej. ${defaultYear}) o "all".`);
   }
   const year = Number.parseInt(normalized, 10);
   if (year < 1970 || year > 2100) {
@@ -75,8 +75,10 @@ async function run(): Promise<void> {
     return;
   }
 
+  const defaultYear = new Date().getFullYear();
+
   if (values.help) {
-    printHelp();
+    printHelp(defaultYear);
     return;
   }
 
@@ -92,7 +94,7 @@ async function run(): Promise<void> {
   const port = values.json
     ? DEFAULT_PORT
     : parsePort(typeof values.port === 'string' ? values.port : undefined);
-  const year = parseYear(typeof values.year === 'string' ? values.year : undefined);
+  const year = parseYear(typeof values.year === 'string' ? values.year : undefined, defaultYear);
 
   const identity = await readGitIdentity(targetDir, extraAuthors);
   const discoveredRepos = discoverRepos(targetDir, maxDepth);
@@ -111,8 +113,26 @@ async function run(): Promise<void> {
     return;
   }
 
-  const selectedRepos = await promptRepoChecklist(discoveredRepos, {
+  let candidateRepos = discoveredRepos;
+  if (year !== undefined) {
+    const filterSpinner = createSpinner(`Buscando repositorios con commits en ${year}...`);
+    try {
+      candidateRepos = await filterReposByYear(discoveredRepos, identity.emails, year);
+    } finally {
+      filterSpinner.stop();
+    }
+
+    if (candidateRepos.length === 0) {
+      console.log(
+        `No se encontraron repositorios con commits en ${year} en ${targetDir}. (Usa --year all para ver otros años.)`
+      );
+      return;
+    }
+  }
+
+  const selectedRepos = await promptRepoChecklist(candidateRepos, {
     yes: Boolean(values.yes),
+    ...(year !== undefined ? { title: `Repositorios con commits en ${year}` } : {}),
   });
 
   if (selectedRepos === null) {

@@ -428,6 +428,9 @@ function init(): void {
               localActivity: {
                 displayName: localPayload.displayName,
                 repoCount: localPayload.repoCount,
+                ...(typeof localPayload.yearFilter === 'number'
+                  ? { yearFilter: localPayload.yearFilter }
+                  : {}),
                 activityByYear: localPayload.activityByYear,
               },
             }

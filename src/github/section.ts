@@ -68,9 +68,13 @@ function buildSectionMarkup(username: string, localActivity?: LocalActivityData)
   const repoLabel = localActivity
     ? `${localActivity.repoCount} ${localActivity.repoCount === 1 ? 'repo' : 'repos'}`
     : '';
-  const sourceBadgeText = isLocal ? `Git local · ${repoLabel}` : 'Historial anual';
+  const yearSuffix = localActivity?.yearFilter !== undefined ? ` · ${localActivity.yearFilter}` : '';
+  const sourceBadgeText = isLocal ? `Git local · ${repoLabel}${yearSuffix}` : 'Historial anual';
   const hiddenInLocalAttrs = isLocal ? ' hidden' : '';
   const hiddenInLocalClass = isLocal ? ' is-hidden' : '';
+  const hideYearSelect = localActivity?.yearFilter !== undefined;
+  const hiddenYearAttrs = hideYearSelect ? ' hidden' : '';
+  const hiddenYearClass = hideYearSelect ? ' is-hidden' : '';
 
   const tiersMarkup = REGULARITY_TIERS.map(
     (t) =>
@@ -93,7 +97,7 @@ function buildSectionMarkup(username: string, localActivity?: LocalActivityData)
             <span id="dataSourceBadge" class="gh-source-badge px">${escapeHtml(sourceBadgeText)}</span>
           </div>
 
-          <div class="gh-controls">
+          <div class="gh-controls${hiddenYearClass}"${hiddenYearAttrs}>
             <form id="userForm" class="gh-search-form${hiddenInLocalClass}" data-hide-in-embed${hiddenInLocalAttrs}>
               <span class="gh-at-prefix px">@</span>
               <input
@@ -109,7 +113,7 @@ function buildSectionMarkup(username: string, localActivity?: LocalActivityData)
               </button>
             </form>
 
-            <div class="gh-select-wrapper">
+            <div class="gh-select-wrapper${hiddenYearClass}"${hiddenYearAttrs}>
               <select id="yearSelect" aria-label="Seleccionar período" class="gh-year-select">
                 <option value="last" selected>Último año</option>
               </select>
@@ -712,7 +716,10 @@ export function initGitHubSection(
     yearSelect.innerHTML = '';
     yearSelect.appendChild(fragment);
 
-    if (state.year in activity.activityByYear) {
+    if (activity.yearFilter !== undefined) {
+      state.year = String(activity.yearFilter);
+      yearSelect.value = state.year;
+    } else if (state.year in activity.activityByYear) {
       yearSelect.value = state.year;
     } else if ('last' in activity.activityByYear) {
       state.year = 'last';
