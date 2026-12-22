@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -72,6 +73,79 @@ describe('Fase 1: infraestructura y build del CLI', () => {
 
     const outDefault = execFileSync(cliPath, [], { encoding: 'utf8' }).trim();
     assert.ok(outDefault.includes(expectedVersion), `salida inesperada: ${outDefault}`);
+
+    const outHelp = execFileSync(cliPath, ['--help'], { encoding: 'utf8' });
+    assert.match(outHelp, /--dir/);
+    assert.match(outHelp, /--depth/);
+    assert.match(outHelp, /--author/);
+    assert.match(outHelp, /--json/);
+
+    const outShortHelp = execFileSync(cliPath, ['-h'], { encoding: 'utf8' });
+    assert.equal(outShortHelp, outHelp);
+  });
+
+  it('ejecuta --json end-to-end sobre un workspace Git temporal con --dir, --depth y --author', () => {
+    const workspace = mkdtempSync(join(tmpdir(), 'devgrid-cli-e2e-'));
+    const gitEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_SYSTEM: '/dev/null',
+    };
+
+    try {
+      const repoDir = join(workspace, 'service-api');
+      mkdirSync(join(repoDir, 'src'), { recursive: true });
+      execFileSync('git', ['init', '-q'], { cwd: repoDir, env: gitEnv });
+      execFileSync('git', ['config', 'user.name', 'CLI Tester'], { cwd: repoDir, env: gitEnv });
+      execFileSync('git', ['config', 'user.email', 'tester@devgrid.local'], { cwd: repoDir, env: gitEnv });
+
+      writeFileSync(join(repoDir, 'src', 'index.ts'), 'export const answer: number = 42;\n');
+      execFileSync('git', ['add', '.'], { cwd: repoDir, env: gitEnv });
+      execFileSync('git', ['commit', '-q', '-m', 'feat: initial'], {
+        cwd: repoDir,
+        env: {
+          ...gitEnv,
+          GIT_AUTHOR_DATE: '2026-11-20T12:00:00Z',
+          GIT_COMMITTER_DATE: '2026-11-20T12:00:00Z',
+        },
+      });
+
+      // Repo fuera de depth=1 (no debe escanearse)
+      const tooDeepRepo = join(workspace, 'nested', 'deep-repo');
+      mkdirSync(tooDeepRepo, { recursive: true });
+      execFileSync('git', ['init', '-q'], { cwd: tooDeepRepo, env: gitEnv });
+      writeFileSync(join(tooDeepRepo, 'main.py'), 'print("deep")\n');
+      execFileSync('git', ['add', '.'], { cwd: tooDeepRepo, env: gitEnv });
+      execFileSync('git', ['commit', '-q', '-m', 'feat: deep'], {
+        cwd: tooDeepRepo,
+        env: {
+          ...gitEnv,
+          GIT_AUTHOR_NAME: 'CLI Tester',
+          GIT_AUTHOR_EMAIL: 'tester@devgrid.local',
+          GIT_COMMITTER_NAME: 'CLI Tester',
+          GIT_COMMITTER_EMAIL: 'tester@devgrid.local',
+          GIT_AUTHOR_DATE: '2026-11-21T12:00:00Z',
+          GIT_COMMITTER_DATE: '2026-11-21T12:00:00Z',
+        },
+      });
+
+      const raw = execFileSync(
+        cliPath,
+        ['--dir', workspace, '--depth', '1', '--author', 'tester@devgrid.local', '--json'],
+        { encoding: 'utf8', env: gitEnv }
+      );
+
+      const payload = JSON.parse(raw) as LocalDevGridPayload;
+      assert.equal(payload.mode, 'local-cli');
+      assert.equal(payload.repoCount, 1);
+      assert.equal(payload.firstCommitDate, '2026-11-20');
+      assert.ok(payload.profile.skills.some((s) => s.name === 'TypeScript'));
+      assert.equal(payload.profile.skills.some((s) => s.name === 'Python'), false);
+      assert.equal(payload.activityByYear['2026'].total, 1);
+      assert.equal(payload.activityByYear.last.contributions.length, 365);
+    } finally {
+      rmSync(workspace, { recursive: true, force: true });
+    }
   });
 
   it('valida los contratos LocalActivityData y LocalDevGridPayload', () => {
