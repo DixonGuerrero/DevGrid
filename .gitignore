@@ -13,3 +13,7 @@
 # Logs y temporales
 *.log
 npm-debug.log*
+
+# Dependencias y build
+node_modules/
+dist/
