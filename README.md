@@ -34,46 +34,57 @@ Ejemplo para embeber solo la sección de GitHub en modo oscuro:
 ```text
 DevGrid/
 ├── index.html                  # Página única unificada (#stack + #github)
+├── public/
+│   └── favicon.svg             # Favicon vectorial 9x9 con curva ascendente en espectro
 ├── vite.config.ts              # Build estático con rutas relativas (base: './')
-├── tsconfig.json               # Configuración estricta de TypeScript
-└── src/
-    ├── main.ts                 # Bootstrap, tema Dark/Light, URL params y orquestación
-    ├── styles/
-    │   ├── fonts.css           # @font-face para Geist Pixel Square y Geist Variable
-    │   └── app.css             # Tokens Dark/Light, scroll reveal one-shot y layout
-    ├── shared/
-    │   ├── blockGrid.ts        # Grillas inclinadas (7x52, 3x52, 2x28) y animaciones numéricas
-    │   └── reveal.ts           # IntersectionObserver one-shot (unobserve)
-    ├── profile/
-    │   ├── types.ts            # Tipos de perfiles portables (.md / ?p=)
-    │   ├── prompt.ts           # Prompt calibrado para generar el .md con IA
-    │   ├── parser.ts           # Parser tolerante de Markdown y serializador .md
-    │   ├── catalog.ts          # Catálogo (+75 tecnologías) con Devicon CDN y monograma fallback
-    │   ├── codec.ts            # Codificador/decodificador Base64URL para ?p=
-    │   ├── storage.ts          # Persistencia segura en localStorage
-    │   └── modal.ts            # Modal nativo <dialog> (copiar prompt, pegar/subir .md, compartir)
-    ├── skills/
-    │   ├── types.ts            # Tipos de tecnologías y niveles de seniority
-    │   ├── seniority.ts        # Cálculo automático de nivel general
-    │   ├── skills.data.ts      # Configuración editable de tecnologías, % e iconos oficiales
-    │   └── section.ts          # Renderizado de la sección #stack
-    └── github/
-        ├── types.ts            # Tipos de contribuciones, regularidad y estadísticas
-        ├── api.ts              # Proxy anual, fallback oficial 90d, caché y AbortController
-        ├── stats.ts            # Cálculo puro de rachas, regularidad (S-D) y desglose semanal
-        ├── calendar.ts         # Calendario 7x53, delegación de eventos, teclado y tooltip
-        └── section.ts          # Controlador de #github, KPIs, regularidad y snippet embed
+├── tsconfig.json               # Configuración estricta de TypeScript (app)
+├── tsconfig.test.json          # Configuración estricta de TypeScript (tests)
+├── src/
+│   ├── main.ts                 # Bootstrap, tema Dark/Light, URL params y orquestación
+│   ├── styles/
+│   │   ├── fonts.css           # @font-face para Geist Pixel Square y Geist Variable
+│   │   └── app.css             # Tokens Dark/Light, scroll reveal one-shot y layout
+│   ├── shared/
+│   │   ├── blockGrid.ts        # Grillas inclinadas (7x52, 3x52, 2x28) y animaciones numéricas
+│   │   ├── pixelIcons.ts       # Iconos pixel-art 24x24 y emblemas de regularidad
+│   │   └── reveal.ts           # IntersectionObserver one-shot (unobserve)
+│   ├── profile/
+│   │   ├── types.ts            # Tipos de perfiles portables (.md / ?p=)
+│   │   ├── prompt.ts           # Prompt calibrado para generar el .md con IA
+│   │   ├── parser.ts           # Parser tolerante de Markdown y serializador .md
+│   │   ├── catalog.ts          # Catálogo (+75 tecnologías) con Devicon CDN y monograma fallback
+│   │   ├── codec.ts            # Codificador/decodificador Base64URL para ?p=
+│   │   ├── storage.ts          # Persistencia segura en localStorage
+│   │   └── modal.ts            # Modal nativo <dialog> (copiar prompt, pegar/subir .md, compartir)
+│   ├── skills/
+│   │   ├── types.ts            # Tipos de tecnologías y niveles de seniority
+│   │   ├── seniority.ts        # Cálculo automático de nivel general
+│   │   ├── skills.data.ts      # Configuración editable de tecnologías, % e iconos oficiales
+│   │   └── section.ts          # Renderizado de la sección #stack
+│   └── github/
+│       ├── types.ts            # Tipos de contribuciones, regularidad y estadísticas
+│       ├── api.ts              # Proxy anual, fallback oficial 90d, caché y AbortController
+│       ├── stats.ts            # Cálculo puro de rachas, regularidad (S-D) y desglose semanal
+│       ├── calendar.ts         # Calendario 7x53, delegación de eventos, teclado y tooltip
+│       └── section.ts          # Controlador de #github, KPIs, regularidad y snippet embed
+└── tests/
+    ├── functionality.test.ts   # Pruebas funcionales del motor, API, stats y componentes UI
+    ├── integrity.test.ts       # Integridad de catálogo, round-trips (.md / ?p=), HTML y assets
+    ├── quality.test.ts         # Accesibilidad ARIA, paridad Dark/Light, higiene TS y build Vite
+    └── security.test.ts        # Prevención XSS/SVG/CSS, sanitización y validación defensiva
 ```
 
 ## Desarrollo local y despliegue en GitHub Pages
 
 ```bash
 npm install
-npm run dev      # Servidor de desarrollo en caliente (http://localhost:5173/)
-npm run build    # Verifica tipos TypeScript y genera ./dist estático
-npm run preview  # Previsualiza el build de producción
+npm run dev        # Servidor de desarrollo en caliente (http://localhost:5173/)
+npm test           # Ejecuta la suite de pruebas (funcionalidad, integridad, calidad y seguridad)
+npm run typecheck  # Verifica tipos TypeScript en src y tests
+npm run build      # Verifica tipos TypeScript y genera ./dist estático
+npm run preview    # Previsualiza el build de producción
 ```
 
 Para desplegar automáticamente en **GitHub Pages**:
 1. Sube los cambios a la rama `main`.
-2. En GitHub, ve a **Settings → Pages → Source** y selecciona **GitHub Actions** (el workflow `.github/workflows/deploy.yml` compila y publica `./dist`).
+2. En GitHub, ve a **Settings → Pages → Source** y selecciona **GitHub Actions** (el workflow `.github/workflows/deploy.yml` ejecuta `npm test`, compila y publica `./dist`).

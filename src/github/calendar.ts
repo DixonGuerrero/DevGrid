@@ -20,7 +20,7 @@ export interface CalendarDom {
 
 let activeCellEl: HTMLElement | null = null;
 let focusedCellEl: HTMLElement | null = null;
-let gridEventsBound = false;
+const boundGrids = new WeakSet<HTMLElement>();
 
 export function formatShortDate(isoDate: string): string {
   const d = parseLocalDate(isoDate);
@@ -104,8 +104,8 @@ function setRovingFocus(nextCell: HTMLElement): void {
 }
 
 export function initCalendarEvents(dom: CalendarDom): void {
-  if (gridEventsBound) return;
-  gridEventsBound = true;
+  if (boundGrids.has(dom.contributionsGrid)) return;
+  boundGrids.add(dom.contributionsGrid);
 
   const grid = dom.contributionsGrid;
 

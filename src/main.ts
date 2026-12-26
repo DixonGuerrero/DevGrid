@@ -5,6 +5,7 @@ import {
 } from './profile/catalog';
 import { decodeProfileParam, encodeProfileParam } from './profile/codec';
 import { initProfileModal } from './profile/modal';
+import { sanitizeGitHubHandle } from './profile/parser';
 import { clearSavedProfile, loadSavedProfile, saveProfile } from './profile/storage';
 import type { ProfileSource, UserProfileData } from './profile/types';
 import { createScrollReveal, type RevealController } from './shared/reveal';
@@ -208,10 +209,11 @@ function init(): void {
     profileSource = 'default';
   }
 
-  // 2. Resolver usuario de GitHub (?user explícito tiene prioridad, luego el del perfil activo)
-  const urlUser = params.get('user');
-  if (urlUser && urlUser.trim()) {
-    currentUser = urlUser.trim();
+  // 2. Resolver usuario de GitHub (?user explícito válido tiene prioridad, luego el del perfil activo)
+  const rawUrlUser = params.get('user');
+  const cleanUrlUser = rawUrlUser ? sanitizeGitHubHandle(rawUrlUser) : '';
+  if (cleanUrlUser) {
+    currentUser = cleanUrlUser;
   } else if (activeProfile.user) {
     currentUser = activeProfile.user;
   } else {

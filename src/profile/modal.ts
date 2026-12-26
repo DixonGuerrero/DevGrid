@@ -343,7 +343,7 @@ export function initProfileModal(options: ProfileModalOptions): ProfileModalCont
 
   shareBtn.addEventListener('click', async () => {
     if (!parsedProfile) return;
-    const baseUrl = window.location.href.split('?')[0];
+    const baseUrl = window.location.href.split(/[?#]/)[0];
     const params = new URLSearchParams();
     params.set('p', encodeProfileParam(parsedProfile));
     if (parsedProfile.user) {

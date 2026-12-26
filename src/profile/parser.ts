@@ -10,7 +10,6 @@ const GITHUB_USER_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 const META_KEYS = new Set([
   'user',
   'username',
-  'github',
   'usuario',
   'handle',
   'subtitle',
@@ -69,7 +68,7 @@ function parseOverallTier(raw: string): SeniorityTier | undefined {
  * si hay varios bloques, elige el primero que parezca contener un perfil DevGrid.
  */
 function unwrapCodeFences(input: string): string {
-  const fenceRe = /```(?:markdown|md|yaml|text|txt)?\s*\n([\s\S]*?)```/gi;
+  const fenceRe = /```[a-zA-Z0-9_-]*[ \t]*\r?\n([\s\S]*?)```/g;
   const blocks: string[] = [];
   let match: RegExpExecArray | null;
   while ((match = fenceRe.exec(input)) !== null) {
@@ -78,7 +77,7 @@ function unwrapCodeFences(input: string): string {
 
   if (blocks.length === 0) return input;
 
-  const best = blocks.find((b) => /##\s*stack|^\s*[-*•]\s+.+\d+/im.test(b));
+  const best = blocks.find((b) => /##\s*(?:tech\s+)?stack|^\s*[-*•]\s+.+\d+/im.test(b));
   return best ?? blocks[0];
 }
 
@@ -89,9 +88,9 @@ function parseSkillLine(line: string): RawProfileSkill | null {
 
   const cleaned = stripInlineMarkdown(withoutBullet);
 
-  // Soporta: "Java: 50%", "Spring Boot — 42", "Docker (24%)", "AWS | 15", "Node.js - 60"
+  // Soporta: "Java: 50%", "Spring Boot — 42", "Docker (24%)", "AWS | 15", "Node.js - 60", "T-SQL: 60"
   const match =
-    cleaned.match(/^([^:|\-—–()]+?)\s*(?::|\||—|–|\s+-\s+)\s*(\d{1,3})\s*%?(?:\s*\/\s*100)?(?:\s*\(.*\))?\s*$/) ??
+    cleaned.match(/^([^:|—–]+?)\s*(?::|\||—|–|\s+-\s+)\s*(\d{1,3})\s*%?(?:\s*\/\s*100)?(?:\s*\(.*\))?\s*$/) ??
     cleaned.match(/^([^()]+?)\s*\(\s*(\d{1,3})\s*%?\s*\)\s*$/);
 
   if (!match) return null;
@@ -118,33 +117,49 @@ export function parseProfileMarkdown(input: string): ParseResult {
   let user = '';
   let subtitle = '';
   let overallTier: SeniorityTier | undefined;
+  let inStackSection = false;
 
   const seen = new Map<string, RawProfileSkill>();
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (!line || line.startsWith('#') || /^[-=_]{3,}$/.test(line)) continue;
-
-    // 1. Metadatos tipo "key: value" (sin viñeta o con viñeta)
-    const metaCandidate = stripInlineMarkdown(line.replace(/^[-*•]\s+/, ''));
-    const metaMatch = metaCandidate.match(/^([a-zA-ZáéíóúñÁÉÍÓÚÑ]+)\s*:\s*(.+)$/);
-    if (metaMatch) {
-      const key = metaMatch[1].toLowerCase();
-      const val = metaMatch[2].trim();
-
-      if (key === 'user' || key === 'username' || key === 'github' || key === 'usuario' || key === 'handle') {
-        const handle = sanitizeGitHubHandle(val);
-        if (handle) user = handle;
-        continue;
+    if (!line || /^[-=_]{3,}$/.test(line)) continue;
+    if (line.startsWith('#')) {
+      if (/^#{1,6}\s*(?:tech\s+)?stack\b/i.test(line)) {
+        inStackSection = true;
       }
-      if (key === 'subtitle' || key === 'role' || key === 'rol' || key === 'bio' || key === 'summary') {
-        const cleanSub = stripInlineMarkdown(val).slice(0, MAX_SUBTITLE_LENGTH);
-        if (cleanSub) subtitle = cleanSub;
-        continue;
-      }
-      if (key === 'overall' || key === 'level' || key === 'nivel' || key === 'seniority') {
-        overallTier = parseOverallTier(val);
-        continue;
+      continue;
+    }
+
+    // 1. Metadatos tipo "key: value" fuera de ## Stack
+    if (!inStackSection) {
+      const metaCandidate = stripInlineMarkdown(line.replace(/^[-*•]\s+/, ''));
+      const metaMatch = metaCandidate.match(/^([a-zA-ZáéíóúñÁÉÍÓÚÑ]+)\s*:\s*(.+)$/);
+      if (metaMatch) {
+        const key = metaMatch[1].toLowerCase();
+        const val = metaMatch[2].trim();
+        const isSkillScore = /^\d{1,3}\s*%?(?:\s*\/\s*100)?(?:\s*\(.*\))?$/.test(val);
+
+        if (
+          key === 'user' ||
+          key === 'username' ||
+          key === 'usuario' ||
+          key === 'handle' ||
+          (key === 'github' && !isSkillScore)
+        ) {
+          const handle = sanitizeGitHubHandle(val);
+          if (handle) user = handle;
+          continue;
+        }
+        if (key === 'subtitle' || key === 'role' || key === 'rol' || key === 'bio' || key === 'summary') {
+          const cleanSub = stripInlineMarkdown(val).slice(0, MAX_SUBTITLE_LENGTH);
+          if (cleanSub) subtitle = cleanSub;
+          continue;
+        }
+        if (key === 'overall' || key === 'level' || key === 'nivel' || key === 'seniority') {
+          overallTier = parseOverallTier(val);
+          continue;
+        }
       }
     }
 

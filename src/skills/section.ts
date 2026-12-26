@@ -34,7 +34,8 @@ function renderSkillRow(skill: SkillItem): string {
   const pct = clampPercentage(skill.level);
   const tier = resolveSeniorityTier(pct);
   const darkColor = ensureVibrantOnBlack(skill.color);
-  const lightColor = skill.lightColor ?? skill.color;
+  const rawLight = (skill.lightColor ?? skill.color).trim();
+  const lightColor = /^#[0-9a-fA-F]{6}$/.test(rawLight) ? rawLight : darkColor;
   const safeName = escapeHtml(skill.name);
 
   return `

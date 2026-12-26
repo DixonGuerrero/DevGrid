@@ -510,7 +510,7 @@ export function initGitHubSection(
       const profile = await fetchUserProfile(username, { signal, forceRefresh });
       if (!profile || signal.aborted) return;
 
-      if (profile.avatar_url) {
+      if (profile.avatar_url && /^https?:\/\//i.test(profile.avatar_url)) {
         userAvatar.src = profile.avatar_url;
       }
       displayName.textContent = profile.name || profile.login || username;
@@ -605,7 +605,7 @@ export function initGitHubSection(
   }
 
   function copyEmbedSnippet(): void {
-    const baseUrl = window.location.href.split('?')[0];
+    const baseUrl = window.location.href.split(/[?#]/)[0];
     const params = new URLSearchParams();
     params.set('user', state.username);
     if (state.year && state.year !== 'last') {
@@ -624,8 +624,9 @@ export function initGitHubSection(
     }
     params.set('embed', '1');
 
-    const safeTitleUser = state.username.replace(/"/g, '&quot;');
-    const embedCode = `<iframe src="${baseUrl}?${params.toString()}" width="100%" height="680" frameborder="0" style="border-radius: 12px; overflow: hidden;" title="Actividad y regularidad en GitHub de ${safeTitleUser}"></iframe>`;
+    const safeSrc = escapeHtml(`${baseUrl}?${params.toString()}`);
+    const safeTitleUser = escapeHtml(state.username);
+    const embedCode = `<iframe src="${safeSrc}" width="100%" height="680" frameborder="0" style="border-radius: 12px; overflow: hidden;" title="Actividad y regularidad en GitHub de ${safeTitleUser}"></iframe>`;
 
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard
@@ -665,8 +666,9 @@ export function initGitHubSection(
 
   userForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const nextUser = usernameInput.value.trim();
+    const nextUser = usernameInput.value.trim().replace(/^@+/, '');
     if (nextUser) {
+      usernameInput.value = nextUser;
       state.username = nextUser;
       options.onSyncUrl({ user: state.username, year: state.year });
       void loadGitHubActivity();
